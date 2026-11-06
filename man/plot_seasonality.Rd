@@ -11,7 +11,7 @@ plot_seasonality(
   type = "cov",
   pop = NULL,
   pt = 1e+05,
-  area = NULL,
+  unit = NULL,
   aggregate_space = NULL,
   aggregate_time = "month",
   aggregate_space_fun = "mean",
@@ -22,7 +22,8 @@ plot_seasonality(
   ylab = NULL,
   xlab = NULL,
   free_y_scale = FALSE,
-  palette = "IDE1"
+  palette = "IDE1",
+  area = NULL
 )
 }
 \arguments{
@@ -45,14 +46,14 @@ needed if \code{type='inc'}.}
 
 \item{pt}{Scale of the person-time (default 100,000) for incidence rates.}
 
-\item{area}{Name of variable that identifies the different locations
-(e.g., areal units) for which a time series is available.}
+\item{unit}{Name of the variable that identifies the different units for
+which a time series is available, typically a spatial unit.}
 
-\item{aggregate_space}{Name of variable used to define spatial aggregation
-groups.}
+\item{aggregate_space}{Name of variable used to define spatial
+aggregation groups that contain the different units.}
 
 \item{aggregate_time}{Temporal scale used to perform
-temporal aggregation. Options are: "week" (ISO 8601), "month", "year".}
+temporal aggregation. Options are: "week" (ISO 8601) or "month".}
 
 \item{aggregate_space_fun}{Character indicating the function to be used
 in the aggregation over space for \code{type="cov"}. Options are "mean" (default),
@@ -82,6 +83,8 @@ variable.}
 
 \item{palette}{GHR, RColorBrewer or colorspace palette. Use "-" before the
 palette name (e.g., "-Reds") to reverse it.}
+
+\item{area}{Deprecated, use \code{unit} instead.}
 }
 \value{
 A ggplot2 seasonality plot.
@@ -95,36 +98,42 @@ incidence rates to explore seasonality patterns.
 data("dengue_MS")
 
 # Seasonality plot of a covariate with space aggregation
-plot_seasonality(dengue_MS,
-                 var = "tmax",
-                 time = "date",
-                 var_label = "Max temp.",
-                 type = "cov",
-                 area = "micro_code",
-                 aggregate_space = "region_code")
+plot_seasonality(
+  dengue_MS,
+  var = "tmax",
+  time = "date",
+  var_label = "Max temp.",
+  type = "cov",
+  unit = "micro_code",
+  aggregate_space = "region_code"
+)
 
 # Plot case counts (log scale) with space aggregation
- plot_seasonality(dengue_MS,
-                  var = "dengue_cases",
-                  time = "date",
-                  type = "counts",
-                  area = "micro_code",
-                  aggregate_space = "meso_code",
-                  transform = "log10p1",
-                  var_label = "Monthly Dengue Cases",
-                  xlab = "Month",
-                  ylab = "Number of cases",
-                  free_y_scale = TRUE)
+plot_seasonality(
+  dengue_MS,
+  var = "dengue_cases",
+  time = "date",
+  type = "counts",
+  unit = "micro_code",
+  aggregate_space = "meso_code",
+  transform = "log10p1",
+  var_label = "Monthly Dengue Cases",
+  xlab = "Month",
+  ylab = "Number of cases",
+  free_y_scale = TRUE
+)
 
 # Seasonality plot of incidence
-plot_seasonality(dengue_MS,
-                 var = "dengue_cases",
-                 time = "date",
-                 type = "inc",
-                 pop = "population",
-                 area = "micro_code",
-                 pt = 1000,
-                 title = "Monthly Dengue Incidence",
-                 palette = "Reds")
+plot_seasonality(
+  dengue_MS,
+  var = "dengue_cases",
+  time = "date",
+  type = "inc",
+  pop = "population",
+  unit = "micro_code",
+  pt = 1000,
+  title = "Monthly Dengue Incidence",
+  palette = "Reds"
+)
 
 }

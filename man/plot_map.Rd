@@ -8,13 +8,12 @@ plot_map(
   data,
   var,
   time,
+  unit = NULL,
+  map,
   type = "cov",
   pop = NULL,
   pt = 1e+05,
-  area = NULL,
-  map = NULL,
-  map_area = NULL,
-  by_year = NULL,
+  map_unit = NULL,
   aggregate_time = "year",
   aggregate_time_fun = "mean",
   transform = "identity",
@@ -25,7 +24,11 @@ plot_map(
   bins = NULL,
   bins_method = "quantile",
   bins_label = NULL,
-  ...
+  coordgrid = FALSE,
+  ...,
+  area = NULL,
+  map_area = NULL,
+  by_year = NULL
 )
 }
 \arguments{
@@ -39,6 +42,12 @@ of the data frame. Its values must be in date format ("yyyy-mm-dd")
 representing the day of observation for daily data, the first day of the
 week for weekly, or the first day of the month for monthly observations.}
 
+\item{unit}{Name of the variable that identifies the different units for
+which a time series is available, typically a spatial unit.}
+
+\item{map}{\code{sf} object corresponding to the spatial unit
+specified in 'unit'.}
+
 \item{type}{Character that specifies the type of variable in \code{var}.
 Possible values include 'cov' (covariate, default), 'counts' (case counts),
 and 'inc' (case incidence). If \code{type='inc'}, \code{pop} is required.}
@@ -48,17 +57,9 @@ needed if \code{type='inc'}.}
 
 \item{pt}{Scale of the person-time (default 100,000) for incidence rates.}
 
-\item{area}{Name of variable that identifies the different locations
-(e.g., areal units) for which a time series is available.}
-
-\item{map}{Name of the sf object corresponding to the spatial unit
-specified in 'area'.}
-
-\item{map_area}{Name of the variable that identifies the different locations
-(e.g., areal units) in the map object. If not specified, it assumes the same
-name as in \code{area}.}
-
-\item{by_year}{Deprecated. Use 'aggregate_time' instead.}
+\item{map_unit}{Name of the variable that identifies the different units
+in the map object. If not specified, it assumes the same name as in
+\code{unit}.}
 
 \item{aggregate_time}{Temporal scale for visualization and aggregation.
 Options include "all" (across all time points) and "year" (default).}
@@ -86,7 +87,8 @@ the palette name (e.g., "-Reds") to reverse it.}
 it centers the palette on that value.}
 
 \item{bins}{Number of bins for categorization of numerical variables.
-Defaults to NULL (no binning).}
+Defaults to NULL (no binning). Can't be used if using \code{centering} or
+\code{transform}.}
 
 \item{bins_method}{Method to compute the bins, only used when \code{bins}
 is not NULL.  Possible values are "quantile" (default) and "equal".}
@@ -95,9 +97,18 @@ is not NULL.  Possible values are "quantile" (default) and "equal".}
 same length as the number of bins. Defaults to NULL (default interval
 labels).}
 
+\item{coordgrid}{Boolean indicating whether the coordinate grid should be
+included in the visualization. Defaults to FALSE.}
+
 \item{...}{Additional arguments to be passed to \code{geom_sf}. Possible values
 include \code{colour} (e.g., \code{colour="black"}), linewidth (e.g., \code{linewidth=0.1}),
 linetype (e.g., \code{linetype=2}), and alpha (e.g., \code{alpha=0.8}).}
+
+\item{area}{Deprecated, use \code{unit} instead.}
+
+\item{map_area}{Deprecated, use \code{map_unit} instead.}
+
+\item{by_year}{Defunct. Use 'aggregate_time' instead.}
 }
 \value{
 A ggplot2 choropleth map.
@@ -113,51 +124,59 @@ data("dengue_MS")
 data("map_MS")
 
 # Temporal average of a covariate
-plot_map(data = dengue_MS,
-         var = "tmin",
-         time = "date",
-         type = "cov",
-         area = "micro_code",
-         map = map_MS,
-         map_area = "code",
-         aggregate_time = "all",
-         aggregate_time_fun = "mean",
-         palette ="Reds",
-         var_label= "Min Temp.")
+plot_map(
+  data = dengue_MS,
+  var = "tmin",
+  time = "date",
+  type = "cov",
+  unit = "micro_code",
+  map = map_MS,
+  map_unit = "code",
+  aggregate_time = "all",
+  aggregate_time_fun = "mean",
+  palette = "Reds",
+  var_label = "Min Temp."
+)
 
 # Categorical covariate
-plot_map(data = dengue_MS,
-         var = "biome_name",
-         time = "date",
-         area = "micro_code",
-         aggregate_time = "all",
-         map = map_MS,
-         map_area = "code",
-         palette ="Viridis",
-         var_label= "Biome")
+plot_map(
+  data = dengue_MS,
+  var = "biome_name",
+  time = "date",
+  unit = "micro_code",
+  aggregate_time = "all",
+  map = map_MS,
+  map_unit = "code",
+  palette = "Viridis",
+  var_label = "Biome"
+)
 
 # Case counts by year (log)
 dengue_MS |>
-  plot_map(var = "dengue_cases",
-           time = "date",
-           type = "counts",
-           area = "micro_code",
-           pop = "population",
-           map = map_MS,
-           map_area = "code",
-           palette = "Reds",
-           transform = "log10p1")
+  plot_map(
+    var = "dengue_cases",
+    time = "date",
+    type = "counts",
+    unit = "micro_code",
+    pop = "population",
+    map = map_MS,
+    map_unit = "code",
+    palette = "Reds",
+    transform = "log10p1"
+  )
 
 # Case incidence by year, binned
-plot_map(dengue_MS,
-         var = "dengue_cases",
-         type = "inc",
-         time = "date",
-         area = "micro_code",
-         pop = "population",
-         pt = 1000,
-         map = map_MS,
-         map_area = "code",
-         bins = 5,
-         palette = "Viridis")
+plot_map(
+  dengue_MS,
+  var = "dengue_cases",
+  type = "inc",
+  time = "date",
+  unit = "micro_code",
+  pop = "population",
+  pt = 1000,
+  map = map_MS,
+  map_unit = "code",
+  bins = 5,
+  palette = "Viridis"
+)
 }

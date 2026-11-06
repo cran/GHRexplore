@@ -3,28 +3,30 @@
 \docType{data}
 \name{dengue_SP}
 \alias{dengue_SP}
-\title{Dengue cases in \emph{Sao Paulo}}
+\title{Dengue cases from the "São Paulo" state of Brazil}
 \format{
-A data frame with 678 rows and 8 columns:
+A data frame with 624 rows and 9 columns:
 \describe{
-\item{date}{First day of the week in date format.}
-\item{geocode}{Unique ID code for Sao Paulo microregion.}
-\item{cases}{Number of notified dengue cases.}
-\item{year}{Year (2010 - 2022).}
-\item{temp_med}{Weekly average daily mean temperature.}
-\item{precip_tot}{Weekly cumulative precipitation.}
-\item{enso}{El Niño-Southern Oscillation index.}
-\item{pop}{Number of inhabitants.}
+\item{\code{date}}{First day of the week, in date format ("\%Y-\%m-\%d")}
+\item{\code{geocode}}{IBGE municipality code for the city of São Paulo}
+\item{\code{cases}}{Number of notified dengue cases}
+\item{\code{year}}{Year 2010 - 2021}
+\item{\code{temp_med}}{Weekly average daily mean temperature}
+\item{\code{precip_tot}}{Weekly cumulative precipitation}
+\item{\code{enso}}{El Niño-Southern Oscillation Index}
+\item{\code{pop}}{Number of inhabitants}
+\item{\code{pop100000}}{Population divided by 100000.}
 }
 }
 \source{
-\url{https://info.dengue.mat.br/services/api}
+\href{https://info.dengue.mat.br/services/api}{Infodengue API}
 }
 \usage{
-data(dengue_SP)
+dengue_SP
 }
 \description{
-Data frame containing the weekly number of notified dengue cases in
-the municipality of \emph{Sao Paulo}, as well as a set of climatic covariates.
+The \code{dengue_SP} example data set reports the weekly number of notified dengue
+cases in the municipality of São Paulo together with climatic covariates.
+Data was sourced from Infodengue (see source below).
 }
 \keyword{datasets}

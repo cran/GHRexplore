@@ -1,13 +1,14 @@
-# GHRexplore  <img src='man/figures/logo_IDExtremes.jpg' align="right" width="18%" /> <span> <span> <img src='man/figures/logo_BSC.png' align="right" width="16%" /> 
+# GHRexplore  <img src='inst/figures/BSC.jpg' align="right" width="20%"/>  <img src='inst/figures/logo_IDExtremes.jpg' align="right" width="20%"/>  
 
 <!-- badges: start -->
 [![License](http://img.shields.io/badge/license-GPL%20%28%3E=%202%29-brightgreen.svg?style=flat)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html)
 [![CRAN status](https://www.r-pkg.org/badges/version/GHRexplore)](https://cran.r-project.org/package=GHRexplore)
 [![CRAN downloads total](http://cranlogs.r-pkg.org/badges/grand-total/GHRexplore)](https://cran.r-project.org/package=GHRexplore)
 [![CRAN downloads month](http://cranlogs.r-pkg.org/badges/GHRexplore)](https://cran.r-project.org/package=GHRexplore)
+![coverage](https://gitlab.earth.bsc.es/ghr/GHRexplore/badges/main/coverage.svg)
 <!-- badges: end -->
 
-<img src='man/figures/GHRexplore.png' align="right" width="16%" />
+<img src='inst/figures/GHRexplore.png' align="right" width="16%" />
 
 ## Overview
 
@@ -25,7 +26,9 @@ as heatmaps.
 * `plot_seasonality`: Plots yearly time series to detect seasonal patterns of 
 covariates, case counts or incidence rates. 
 * `plot_correlation`: Plots a correlation matrix of a series of variables.
+* `plot_crosscorrelation`: Plots correlation metrics between two lagged time series.
 * `plot_map`: Plots a choropleth map of covariates, case counts or incidence rates. 
+* `animate_map`: Produces an animation of a choropleth map optionally complemented by a synchronised time series plot.
 * `plot_bivariate`: Plots a bivariate plot of two numerical and/or categorical variables.
 * `plot_multiple`, `plot_combine` and `plot_compare`: Used to generate graphs of 
 several variables at the same time.
@@ -45,6 +48,8 @@ and evaluating predictive performance. More information about the toolkit
 and an online version of the package documentation can be found
 at the [GHR tools website](https://bsc-es.github.io/GHRtools/).
 
+To report any issues, please open an issue on the [GHRexplore gitlab](https://gitlab.earth.bsc.es/ghr/ghrexplore) or write an email to carles.milagarcia@bsc.es.
+
 ## Installation
 
 ```R
@@ -55,6 +60,10 @@ install.packages("GHRexplore")
 devtools::install_git('https://earth.bsc.es/gitlab/ghr/ghrexplore.git')
 ```
 
+## Vignettes
+
+You can get started by having a look at the **GHRexplore** vignette by running `vignette("GHRexplore_introduction", package = "GHRexplore")` or accessing the online version on the [GHRtools website](https://bsc-es.github.io/GHRtools/docs/GHRexplore/GHRexplore).
+
 ## Usage
 
 ```R
@@ -63,27 +72,30 @@ library("GHRexplore")
 # Use data included in the package to plot a heatmap with spatial aggregation
 data("dengue_MS")
 plot_heatmap(data = dengue_MS,
-             var = "dengue_cases",
-             type = "inc",
-             pop = "population",
-             time = "date",          
-             area = "micro_code",   
-             aggregate_space = "meso_code",
-             transform = "log10p1",
-             title = "Dengue incidence in Brazil") 
+  var = "dengue_cases",
+  type = "inc",
+  pop = "population",
+  time = "date",
+  unit = "micro_code",
+  aggregate_space = "meso_code",
+  transform = "log10p1",
+  title = "Dengue incidence in Brazil"
+) 
 ```
 
-<span> <img src='man/figures/README-example.png' width="70%" />
+<div align="center">
+<img src='inst/figures/README-example.png' width="70%" />
+</div>
 
 ## Developers
 
-**[Giovenale Moirano, PhD](https://www.bsc.es/moirano-giovenale)**
-<a href="https://orcid.org/0000-0001-8748-3321" style="margin-left: 15px;"><img src="https://orcid.org/sites/default/files/images/orcid_16x16.png" alt="ORCID" style="width: 16px; height: 16px;" /></a>\
+**[Carles Milà, PhD](https://www.bsc.es/mila-garcia-carles)**
+<a href="https://orcid.org/0000-0003-0470-0760" style="margin-left: 15px;"><img src="https://orcid.org/sites/default/files/images/orcid_16x16.png" alt="ORCID" style="width: 16px; height: 16px;" /></a>\
 Barcelona Supercomputing Center\
 Global Health Resilience
 
-**[Carles Milà, PhD](https://www.bsc.es/mila-garcia-carles)**
-<a href="https://orcid.org/0000-0003-0470-0760" style="margin-left: 15px;"><img src="https://orcid.org/sites/default/files/images/orcid_16x16.png" alt="ORCID" style="width: 16px; height: 16px;" /></a>\
+**[Giovenale Moirano, PhD](https://www.bsc.es/moirano-giovenale)**
+<a href="https://orcid.org/0000-0001-8748-3321" style="margin-left: 15px;"><img src="https://orcid.org/sites/default/files/images/orcid_16x16.png" alt="ORCID" style="width: 16px; height: 16px;" /></a>\
 Barcelona Supercomputing Center\
 Global Health Resilience
 

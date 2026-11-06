@@ -12,12 +12,12 @@ epiyw_to_date(epiyw, weekday = "Monday")
 \item{weekday}{Starting day of the epiweek. Defaults to Monday.}
 }
 \value{
-The converted epiyearweeks to dates.
+The dates corresponding to each epiyearweek.
 }
 \description{
 The conversion is done following the ISO 8601 standard,
 whereby the first week of the year is the one that contains at least
-four days of the  new year. This coincides with the approach taken
+four days of the new year. This coincides with the approach taken
 by \code{lubridate::epiweek} and \code{lubridate::isoweek} but may not
 coincide with other definitions of epidemiological weeks.
 }

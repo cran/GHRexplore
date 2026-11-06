@@ -36,11 +36,11 @@ test_that("error if both variables are categorical", {
   )
 })
 
-test_that("error if area column does not exist", {
+test_that("error if unit column does not exist", {
   df <- data.frame(a = 1:5, b = 6:10)
   expect_error(
-    plot_bivariate(df, var = c("a", "b"), area = "fake_area"),
-    "No column of the data matches the 'area' argument"
+    plot_bivariate(df, var = c("a", "b"), unit = "fake_area"),
+    "No column of the data matches the 'unit' argument"
   )
 })
 
@@ -56,15 +56,52 @@ test_that("returns ggplot object with factor + numeric (boxplot)", {
   expect_s3_class(result, "ggplot")
 })
 
-test_that("works with area grouping", {
+test_that("returns ggplot object with factor + numeric (boxplot) and unit grouping", {
+  df <- data.frame(
+    group = factor(rep(c("A", "B"), 10)),
+    value = rnorm(20),
+    region = rep(c("X", "Y"), 10)
+  )
+  result <- plot_bivariate(df, var = c("group", "value"), unit = "region")
+  expect_s3_class(result, "ggplot")
+})
+
+test_that("error if both variables are categorical, including ordered factors", {
+  df <- data.frame(
+    cat1 = factor(c("a", "b", "c", "a", "b", "c"), ordered = TRUE),
+    cat2 = factor(c("x", "y", "z", "x", "y", "z"))
+  )
+  expect_error(
+    plot_bivariate(df, var = c("cat1", "cat2")),
+    "Only one categorical variable is allowed"
+  )
+})
+
+test_that("warning if missing values are found in 'var' columns", {
+  df <- data.frame(a = c(rnorm(9), NA), b = rnorm(10))
+  expect_warning(
+    plot_bivariate(df, var = c("a", "b")),
+    "Missing values found in the ' a ' column"
+  )
+})
+
+test_that("warning if facet = TRUE without a unit", {
+  df <- data.frame(a = rnorm(10), b = rnorm(10))
+  expect_warning(
+    plot_bivariate(df, var = c("a", "b"), facet = TRUE),
+    "Multiple facets not possible for a single time series"
+  )
+})
+
+test_that("works with unit grouping", {
   df <- data.frame(a = rnorm(20), b = rnorm(20), region = rep(c("X", "Y"), 10))
-  p <- plot_bivariate(df, var = c("a", "b"), area = "region")
+  p <- plot_bivariate(df, var = c("a", "b"), unit = "region")
   expect_s3_class(p, "ggplot")
 })
 
 test_that("works with facets", {
   df <- data.frame(a = rnorm(20), b = rnorm(20), region = rep(c("X", "Y"), 10))
-  p <- plot_bivariate(df, var = c("a", "b"), area = "region", facet = TRUE)
+  p <- plot_bivariate(df, var = c("a", "b"), unit = "region", facet = TRUE)
   expect_s3_class(p, "ggplot")
 })
 
@@ -74,7 +111,7 @@ test_that("free_x_scale and free_y_scale work", {
     plot_bivariate(
       df,
       var = c("a", "b"),
-      area = "region",
+      unit = "region",
       facet = TRUE,
       free_x_scale = TRUE
     ),
@@ -84,7 +121,7 @@ test_that("free_x_scale and free_y_scale work", {
     plot_bivariate(
       df,
       var = c("a", "b"),
-      area = "region",
+      unit = "region",
       facet = TRUE,
       free_y_scale = TRUE
     ),
@@ -94,7 +131,7 @@ test_that("free_x_scale and free_y_scale work", {
     plot_bivariate(
       df,
       var = c("a", "b"),
-      area = "region",
+      unit = "region",
       facet = TRUE,
       free_x_scale = TRUE,
       free_y_scale = TRUE
@@ -108,7 +145,7 @@ test_that("custom title, labels, and legend are handled", {
   p <- plot_bivariate(
     df,
     var = c("a", "b"),
-    area = "region",
+    unit = "region",
     title = "Custom Title",
     var_label = c("Var A", "Var B"),
     legend = "Region"
@@ -129,7 +166,7 @@ test_that("Color palette message", {
     plot_bivariate(
       data = df,
       var = c("a", "b"),
-      area = "region",
+      unit = "region",
       facet = TRUE,
       palette = "IDE1"
     ),
@@ -137,5 +174,17 @@ test_that("Color palette message", {
       "A color ramp was selected for a single grouping. ",
       "Please select a single color to have more control."
     )
+  )
+})
+
+test_that("plot_bivariate soft-deprecates 'area' in favor of 'unit'", {
+  df <- data.frame(a = rnorm(20), b = rnorm(20), region = rep(c("X", "Y"), 10))
+  expect_message(
+    plot_bivariate(df, var = c("a", "b"), area = "region"),
+    "deprecated"
+  )
+  expect_warning(
+    plot_bivariate(df, var = c("a", "b"), unit = "region", area = "region"),
+    "will be used"
   )
 })

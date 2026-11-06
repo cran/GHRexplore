@@ -1,4 +1,4 @@
-#' Municipality boundaries of *Mato Grosso do Sul*
+#' Administrative boundaries of *Mato Grosso do Sul*
 #'
 #' Administrative boundaries (polygon geometries) of the 11 municipalities
 #' in *Mato Grosso do Sul* (Brazil) to be used with the `dengue_MS` data set.

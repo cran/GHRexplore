@@ -44,15 +44,18 @@
 #'   pop = "population",
 #'   var_label = c("Max Temp", "Min Temp", "PDSI"),
 #'   time = "date",
-#'   area = "micro_code")
+#'   unit = "micro_code"
+#' )
 #'
 #' # Combine them with a shared legend
-#' plot_combine(plot_list = plots,
-#'              ncol = 1,
-#'              align = "v",
-#'              combine_legend = TRUE,
-#'              combine_xaxis = TRUE,
-#'              rel_widths_l = c(7,1))
+#' plot_combine(
+#'   plot_list = plots,
+#'   ncol = 1,
+#'   align = "v",
+#'   combine_legend = TRUE,
+#'   combine_xaxis = TRUE,
+#'   rel_widths_l = c(7, 1)
+#' )
 
 plot_combine <- function(
   plot_list,
@@ -124,13 +127,13 @@ plot_combine <- function(
   # Remove x-axis from all but the last plot ----
 
   # Check if combine_xaxis is TRUE and ncol is not 1
-  if (combine_xaxis == TRUE && ncol != 1) {
+  if (isTRUE(combine_xaxis) && ncol != 1) {
     stop("only use combine_xaxis = TRUE when plots aligned in 1 column")
   }
 
   # Remove x-axis from all but the last plot
   # (if plots are aligned in one column)
-  if (combine_xaxis == TRUE && ncol == 1) {
+  if (isTRUE(combine_xaxis) && ncol == 1) {
     plot_list <- lapply(seq_along(plot_list), function(i) {
       if (i != length(plot_list)) {
         plot_list[[i]] +
@@ -146,7 +149,7 @@ plot_combine <- function(
   }
 
   # Individual legends for each plot ----
-  if (combine_legend == FALSE) {
+  if (!isTRUE(combine_legend)) {
     out <- cowplot::plot_grid(
       plotlist = plot_list,
       ncol = ncol,
@@ -156,7 +159,7 @@ plot_combine <- function(
   }
 
   # Common legend for each plot ----
-  if (combine_legend == TRUE) {
+  if (isTRUE(combine_legend)) {
     # Extract the shared legend from one plot
     plot_first <- plot_list[[1]] +
       ggplot2::guides(color = ggplot2::guide_legend(ncol = ncol_legend))

@@ -11,7 +11,7 @@ plot_timeseries2(
   type = c("cov", "cov"),
   pop = NULL,
   pt = 1e+05,
-  area = NULL,
+  unit = NULL,
   aggregate_space = NULL,
   aggregate_time = NULL,
   aggregate_space_fun = "mean",
@@ -22,9 +22,9 @@ plot_timeseries2(
   legend = "Variable",
   ylab = NULL,
   xlab = NULL,
-  free_y_scale = FALSE,
   palette = c("#168c81", "#B98AFB"),
-  alpha = 0.9
+  alpha = 0.9,
+  area = NULL
 )
 }
 \arguments{
@@ -32,7 +32,9 @@ plot_timeseries2(
 covariate or disease case observations for one or multiple locations.}
 
 \item{var}{A character vector of length 2 (left axis, right axis) identifying
-the variables to be plotted.}
+the variables to be plotted. Neither variable can be constant over the
+plotted range, as this makes it impossible to compute a secondary axis
+scale.}
 
 \item{time}{Name of the variable that identifies the temporal dimension
 of the data frame. Its values must be in date format ("yyyy-mm-dd")
@@ -50,11 +52,11 @@ needed if \code{type='inc'}.}
 \item{pt}{Numerical only used for \code{type='inc'}. It represents the scale
 of the person-time (default 100,000) for incidence rates.}
 
-\item{area}{Name of variable that identifies the different locations
-(e.g., areal units) for which a time series is available.}
+\item{unit}{Name of the variable that identifies the different units for
+which a time series is available, typically a spatial unit.}
 
-\item{aggregate_space}{Name of variable used to define spatial aggregation
-groups.}
+\item{aggregate_space}{Name of variable used to define spatial
+aggregation groups that contain the different units.}
 
 \item{aggregate_time}{Temporal scale used to perform
 temporal aggregation. Options are: "week" (ISO 8601), "month", "year".}
@@ -82,15 +84,14 @@ custom names for the case or covariate variable.}
 
 \item{xlab}{Label for the x-axis.}
 
-\item{free_y_scale}{Logical, default FALSE. Allows different scales in the
-y_axis when facets are used.}
-
 \item{palette}{A character vector of length 2 (left axis, right axis)
 indicating the colours (R or hex codes) to use for each of the two
-variables).}
+variables.}
 
 \item{alpha}{Numerical between 0 and 1 determining the transparency of the
-lines.}
+lines. Defaults to 0.9.}
+
+\item{area}{Deprecated, use \code{unit} instead.}
 }
 \value{
 A dual-axis ggplot2 time series plot.
@@ -105,33 +106,39 @@ data("dengue_MS")
 data("dengue_SP")
 
 # Plotting two covariates with temporal aggregation, align using the mean
-plot_timeseries2(dengue_SP,
-                 var = c("temp_med", "precip_tot"),
-                 time = "date",
-                 align = "mean",
-                 aggregate_time = "month")
+plot_timeseries2(
+  dengue_SP,
+  var = c("temp_med", "precip_tot"),
+  time = "date",
+  align = "mean",
+  aggregate_time = "month"
+)
 
 # Plotting case incidence and a covariate with temporal aggregation
 # and customized colours and labels
-plot_timeseries2(dengue_SP,
-                 var = c("cases", "precip_tot"),
-                 type = c("inc", "cov"),
-                 var_label = c("Incidence", "Precipitation"),
-                 title = "Precipitation and dengue incidence in Sao Paulo",
-                 time = "date",
-                 pop = "pop",
-                 aggregate_time = "month",
-                 palette = c("darkgreen", "royalblue"),
-                 alpha = 0.8)
+plot_timeseries2(
+  dengue_SP,
+  var = c("cases", "precip_tot"),
+  type = c("inc", "cov"),
+  var_label = c("Incidence", "Precipitation"),
+  title = "Precipitation and dengue incidence in Sao Paulo",
+  time = "date",
+  pop = "pop",
+  aggregate_time = "month",
+  palette = c("darkgreen", "royalblue"),
+  alpha = 0.8
+)
 
 # Plotting case incidence and a covariate with spatial aggregation
-plot_timeseries2(dengue_MS,
-                 var = c("dengue_cases", "pdsi"),
-                 type = c("inc", "cov"),
-                 pop = "population",
-                 time = "date",
-                 area = "micro_code",
-                 aggregate_space = "meso_code")
+plot_timeseries2(
+  dengue_MS,
+  var = c("dengue_cases", "pdsi"),
+  type = c("inc", "cov"),
+  pop = "population",
+  time = "date",
+  unit = "micro_code",
+  aggregate_space = "meso_code"
+)
 
 }
 \seealso{

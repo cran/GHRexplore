@@ -26,7 +26,7 @@ test_that("returns list of ggplots from plot_timeseries", {
     var_label = c("X var", "Y var", "Z var"),
     palette = c("Reds", "Blues", "Greens"),
     time = "date",
-    area = "region"
+    unit = "region"
   )
 
   expect_type(plots, "list")
@@ -58,7 +58,7 @@ test_that("returns list of ggplots from plot_heatmap", {
     var_label = c("X var", "Y var", "Z var"),
     palette = c("Reds", "Blues", "Greens"),
     time = "date",
-    area = "region"
+    unit = "region"
   )
 
   expect_type(plots, "list")
@@ -91,7 +91,7 @@ test_that("returns list of ggplots from plot_seasonality", {
     var_label = c("X var", "Y var", "Z var"),
     palette = c("red", "blue", "green"),
     time = "date",
-    area = "region",
+    unit = "region",
   )
 
   expect_type(plots, "list")
@@ -128,8 +128,8 @@ test_that("returns list of ggplots from plot_map", {
     var_label = c("X var", "Y var", "Z var"),
     palette = c("Reds", "Blues", "Greens"),
     time = "date",
-    area = "region",
-    map_area = "code",
+    unit = "region",
+    map_unit = "code",
   )
 
   expect_type(plots, "list")

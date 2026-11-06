@@ -50,12 +50,12 @@ test_that("Error when 'var' is missing", {
   )
 })
 
-# Test case: Check if 'area' exists in data
-test_that("No column matches the 'area' argument", {
+# Test case: Check if 'unit' exists in data
+test_that("No column matches the 'unit' argument", {
   data <- data.frame(time = as.Date("2025-01-01"), a = 1)
   expect_error(
-    plot_timeseries(data = data, time = "time", area = "region", var = "a"),
-    "No column of the data matches the 'area' argument"
+    plot_timeseries(data = data, time = "time", unit = "region", var = "a"),
+    "No column of the data matches the 'unit' argument"
   )
 })
 
@@ -76,7 +76,7 @@ test_that("No column matches the 'aggregate_space' argument", {
 test_that("incorrect type", {
   data <- data.frame(time = as.Date("2025-01-01"), cases = 1)
   expect_error(
-    plot_seasonality(
+    plot_timeseries(
       data = data,
       var = "cases",
       time = "time",
@@ -96,7 +96,7 @@ test_that("'aggregate_time' can be 'week','month',year'", {
       aggregate_time = "day",
       var = "a"
     ),
-    "'aggregate_time' can be 'week','month',year'"
+    "'aggregate_time' can be 'week','month', or 'year'"
   )
 })
 
@@ -109,11 +109,11 @@ test_that("aggregate_space_fun can be 'sum', 'mean', 'median'", {
       data = data,
       var = "cases",
       time = "time",
-      area = "region",
+      unit = "region",
       aggregate_space = "region",
       aggregate_space_fun = "max"
     ),
-    "aggregate_space_fun can be 'sum', 'mean' 'median'"
+    "aggregate_space_fun can be 'sum', 'mean', or 'median'"
   )
 })
 
@@ -129,7 +129,7 @@ test_that("aggregate_time_fun can be 'sum', 'mean', 'median'", {
       aggregate_time = "month",
       aggregate_time_fun = "max"
     ),
-    "aggregate_time_fun can be 'sum', 'mean', 'median'"
+    "aggregate_time_fun can be 'sum', 'mean', or 'median'"
   )
 })
 
@@ -224,7 +224,7 @@ test_that("Duplicated time units in a single time series", {
 })
 
 # Test case: Duplicated time units within the same area
-test_that("Duplicated time units detected within the same 'area'", {
+test_that("Duplicated time units detected within the same 'unit'", {
   data <- data.frame(
     time = rep(as.Date("2025-01-01"), 2),
     value = 5,
@@ -232,12 +232,12 @@ test_that("Duplicated time units detected within the same 'area'", {
   )
 
   expect_error(
-    plot_timeseries(data, var = "value", time = "time", area = "area"),
+    plot_timeseries(data, var = "value", time = "time", unit = "area"),
     "Duplicated time units detected. Ensure "
   )
 })
 
-# Test case: Correct plot for a single time series (no area)
+# Test case: Correct plot for a single time series (no unit)
 test_that("Correct plot for single time series", {
   data <- data.frame(
     time = as.Date(c("2025-01-01", "2025-01-02")),
@@ -255,15 +255,15 @@ test_that("Correct plot for single time series", {
 })
 
 # Warning when there are more than 15 areas and highlight is not specified
-test_that("Warning when more than 15 areas without highlight", {
+test_that("Warning when more than 15 units without highlight", {
   data <- data.frame(
-    time = rep(as.Date("2025-01-01"), 20),
+    time = rep(as.Date(c("2025-01-01", "2025-01-02")), times = 20),
     value = 5,
-    area = rep(letters[1:20], each = 1)
+    area = rep(letters[1:20], each = 2)
   )
 
   expect_warning(
-    plot_timeseries(data, var = "value", time = "time", area = "area"),
+    plot_timeseries(data, var = "value", time = "time", unit = "area"),
     "More than 15 time series detected. Try 'highlight' or 'aggregate_space'?"
   )
 })
@@ -281,7 +281,7 @@ test_that("Correct handling of aggregation", {
     data,
     var = "value",
     time = "time",
-    area = "area",
+    unit = "area",
     aggregate_space = "area"
   )
 
@@ -301,7 +301,7 @@ test_that("Free y-axis scaling when free_y_scale is TRUE", {
     data,
     var = "value",
     time = "time",
-    area = "area",
+    unit = "area",
     facet = TRUE,
     free_y_scale = TRUE
   )
@@ -328,7 +328,7 @@ test_that("Correct title generation", {
     data,
     var = "value",
     time = "time",
-    area = "area",
+    unit = "area",
     title = "Custom Title"
   )
   expect_equal(plot_result$labels$title, "Custom Title")
@@ -337,7 +337,7 @@ test_that("Correct title generation", {
     data,
     var = "value",
     time = "time",
-    area = "area"
+    unit = "area"
   )
   expect_equal(plot_result$labels$title, NULL)
 })
@@ -386,8 +386,8 @@ test_that("Correct time aggregation handling", {
   )
 })
 
-# Test case: Highlight functionality for areas
-test_that("Highlight functionality for areas", {
+# Test case: Highlight functionality for units
+test_that("Highlight functionality for units", {
   data <- data.frame(
     time = as.Date(c("2025-01-01", "2025-01-02", "2025-01-01", "2025-01-02")),
     value = c(1, 2, 3, 1),
@@ -398,7 +398,7 @@ test_that("Highlight functionality for areas", {
     data,
     var = "value",
     time = "time",
-    area = "area",
+    unit = "area",
     highlight = "a"
   )
 
@@ -420,7 +420,7 @@ test_that("Highlight functionality for areas", {
       data,
       var = "value",
       time = "time",
-      area = "area",
+      unit = "area",
       highlight = "a",
       palette = "IDE1"
     ),
@@ -429,7 +429,7 @@ test_that("Highlight functionality for areas", {
 })
 
 
-# Test case: facet = TRUE for multiple areas
+# Test case: facet = TRUE for multiple units
 test_that("Correct handling for facet = TRUE", {
   data <- data.frame(
     time = as.Date(c("2025-01-01", "2025-01-02", "2025-01-01", "2025-01-02")),
@@ -441,7 +441,7 @@ test_that("Correct handling for facet = TRUE", {
     data,
     var = "value",
     time = "time",
-    area = "area",
+    unit = "area",
     facet = TRUE
   )
 
@@ -519,20 +519,20 @@ test_that("Duplicated time units are present in single time series", {
 })
 
 
-test_that("Error when 'area' column is missing", {
+test_that("Error when 'unit' column is missing", {
   data <- data.frame(time = as.Date("2022-01-01"), cases = 100, pop = 1000)
 
-  # Expect error when area is specified but column doesn't exist
+  # Expect error when unit is specified but column doesn't exist
   expect_error(
     plot_timeseries(
       data = data,
       time = "time",
       var = "cases",
       pop = "pop",
-      area = "area",
+      unit = "area",
       type = "counts"
     ),
-    "No column of the data matches the 'area' argument"
+    "No column of the data matches the 'unit' argument"
   )
 })
 
@@ -585,7 +585,7 @@ test_that("Correct time aggregation based on 'aggregate_time' - week", {
   expect_equal(length(unique(result$data$time)), 2)
 })
 
-test_that("facets adjust properly based on area", {
+test_that("facets adjust properly based on unit", {
   data <- data.frame(
     time = as.Date(c("2025-01-01", "2025-01-02", "2025-01-01", "2025-01-02")),
     cases = c(1, 2, 3, 1),
@@ -597,7 +597,7 @@ test_that("facets adjust properly based on area", {
     data = data,
     time = "time",
     var = "cases",
-    area = "area",
+    unit = "area",
     type = "counts",
     facet = TRUE
   )
@@ -624,7 +624,7 @@ test_that("Correct plot type is returned for 'counts' and 'incidence'", {
     data = data,
     time = "time",
     var = "cases",
-    area = "area",
+    unit = "area",
     pop = "pop",
     type = "counts"
   )
@@ -636,7 +636,7 @@ test_that("Correct plot type is returned for 'counts' and 'incidence'", {
     var = "cases",
     pop = "pop",
     type = "inc",
-    area = "area"
+    unit = "area"
   )
   expect_true("gg" %in% class(result)) # Should return a ggplot object
 
@@ -646,7 +646,7 @@ test_that("Correct plot type is returned for 'counts' and 'incidence'", {
     var = "cases",
     pop = "pop",
     type = "inc",
-    area = "area",
+    unit = "area",
     transform = "sqrt"
   )
   expect_true("gg" %in% class(result)) # Should return a ggplot object
@@ -657,7 +657,7 @@ test_that("Correct plot type is returned for 'counts' and 'incidence'", {
     var = "cases",
     pop = "pop",
     type = "inc",
-    area = "area",
+    unit = "area",
     transform = "log10p1"
   )
   expect_true("gg" %in% class(result)) # Should return a ggplot object
@@ -698,7 +698,7 @@ test_that("Palette message when there is no grouping", {
       var = "cases",
       pop = "pop",
       type = "counts",
-      area = "area",
+      unit = "area",
       facet = TRUE,
       palette = "IDE1"
     ),
@@ -707,4 +707,173 @@ test_that("Palette message when there is no grouping", {
       "Please select a single color to have more control."
     )
   )
+})
+
+test_that("plot_timeseries soft-deprecates 'area' in favor of 'unit'", {
+  data <- data.frame(
+    time = as.Date(c("2025-01-01", "2025-01-02", "2025-01-01", "2025-01-02")),
+    value = c(1, 2, 3, 1),
+    area = rep(letters[1:2], each = 2)
+  )
+
+  expect_message(
+    plot_timeseries(data, var = "value", time = "time", area = "area"),
+    "deprecated"
+  )
+  expect_warning(
+    plot_timeseries(
+      data,
+      var = "value",
+      time = "time",
+      unit = "area",
+      area = "area"
+    ),
+    "will be used"
+  )
+})
+
+# Test case: multi-unit palette must be applied even when units don't share
+# the same time points (regression test: previously relied on duplicated
+# time values as a proxy for "multiple units", which missed this case).
+test_that("Correct palette applied for multiple units with non-overlapping times", {
+  data <- data.frame(
+    time = as.Date(c("2025-01-01", "2025-01-02", "2025-03-01", "2025-03-02")),
+    value = c(1, 2, 3, 4),
+    area = c("a", "a", "b", "b")
+  )
+
+  plot_result <- plot_timeseries(
+    data,
+    var = "value",
+    time = "time",
+    unit = "area"
+  )
+  plot_build <- ggplot2::ggplot_build(plot_result)
+
+  expect_setequal(
+    unique(plot_build$data[[1]]$colour),
+    GHR_palette("IDE2", 2)(2)
+  )
+})
+
+# Test case: 'aggregate_time' = "year"
+test_that("Correct time aggregation handling - year", {
+  data <- data.frame(
+    time = seq.Date(as.Date("2019-01-01"), as.Date("2021-12-31"), "month"),
+    var = 1
+  )
+  plot_result_year <- plot_timeseries(
+    data,
+    var = "var",
+    time = "time",
+    aggregate_time = "year"
+  )
+  expect_equal(
+    as.Date(c("2019-01-01", "2020-01-01", "2021-01-01")),
+    plot_result_year$data$time
+  )
+})
+
+# Test case: incidence for a single time series (no 'unit')
+test_that("Correct handling of incidence for a single time series (no 'unit')", {
+  data <- data.frame(
+    time = as.Date(c("2025-01-01", "2025-01-02", "2025-01-03")),
+    cases = c(1, 2, 3),
+    pop = c(1000, 1000, 1000)
+  )
+
+  result <- plot_timeseries(
+    data,
+    var = "cases",
+    time = "time",
+    type = "inc",
+    pop = "pop"
+  )
+
+  expect_s3_class(result, "gg")
+  expect_equal(result$data$plot_var, (data$cases / data$pop) * 100000)
+})
+
+# Test case: 'log10p1' transform is restricted to counts/incidence
+test_that("log10p1 transform is not allowed for covariates", {
+  data <- data.frame(
+    time = as.Date(c("2025-01-01", "2025-01-02", "2025-01-03")),
+    value = c(1, 2, 3)
+  )
+  expect_error(
+    plot_timeseries(
+      data,
+      var = "value",
+      time = "time",
+      type = "cov",
+      transform = "log10p1"
+    ),
+    "Transform log10p1 is only available for case counts and incidence rates."
+  )
+})
+
+# Test case: custom and default axis labels
+test_that("Custom and default axis labels", {
+  data <- data.frame(
+    time = as.Date(c("2025-01-01", "2025-01-02", "2025-01-03")),
+    cases = c(1, 2, 3),
+    pop = c(1000, 1000, 1000)
+  )
+
+  # Custom xlab/ylab override the defaults
+  plot_result <- plot_timeseries(
+    data,
+    var = "cases",
+    time = "time",
+    type = "counts",
+    pop = "pop",
+    xlab = "Custom x",
+    ylab = "Custom y"
+  )
+  expect_equal(plot_result$labels$x, "Custom x")
+  expect_equal(plot_result$labels$y, "Custom y")
+
+  # Default incidence ylab includes the person-time scale and interval
+  plot_result_inc <- plot_timeseries(
+    data,
+    var = "cases",
+    time = "time",
+    type = "inc",
+    pop = "pop",
+    pt = 1000
+  )
+  expect_equal(plot_result_inc$labels$y, "Incidence (1,000 person-day)")
+})
+
+# Test case: legend uses two columns when there are more than 15 units
+test_that("Legend uses two columns when there are more than 15 units", {
+  data <- data.frame(
+    time = rep(as.Date(c("2025-01-01", "2025-01-02")), times = 20),
+    value = 5,
+    area = rep(letters[1:20], each = 2)
+  )
+
+  plot_result <- suppressWarnings(
+    plot_timeseries(data, var = "value", time = "time", unit = "area")
+  )
+
+  expect_equal(plot_result$guides$guides[["colour"]]$params$ncol, 2)
+})
+
+# Test case: x-axis breaks adapt for long time series (more than 2 years)
+test_that("X-axis breaks adapt for long time series", {
+  data <- data.frame(
+    time = seq.Date(as.Date("2015-01-01"), as.Date("2020-01-01"), "year"),
+    value = 1
+  )
+
+  plot_result <- suppressWarnings(
+    plot_timeseries(data, var = "value", time = "time")
+  )
+  plot_build <- ggplot2::ggplot_build(plot_result)
+  x_labels <- plot_build$layout$panel_params[[1]]$x$get_labels()
+
+  # Yearly "%Y" labels and rotated axis text for long series
+  expect_true(all(grepl("^\\d{4}$", stats::na.omit(x_labels))))
+  expect_equal(plot_result$theme$axis.text.x$angle, 90)
 })

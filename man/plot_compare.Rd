@@ -8,8 +8,8 @@ plot_compare(plot_function, data, var, type, ...)
 }
 \arguments{
 \item{plot_function}{Indicates which of the plot types to use.
-Options are: 'plot_timeseries', 'plot_heatmap', 'plot_seasonality',
-and 'plot_map'.}
+Options are: \link{plot_timeseries}, \link{plot_heatmap}, \link{plot_seasonality},
+and \link{plot_map}.}
 
 \item{data}{Data frame containing equally spaced (daily, weekly, monthly)
 covariate or disease case observations for one or multiple locations.}
@@ -41,34 +41,21 @@ library("sf")
 data("dengue_MS")
 data("map_MS")
 
+# Comparing time series plots
 plot_compare(
   plot_function = plot_timeseries,
   data = dengue_MS,
-  var = c("dengue_cases",  "pdsi"),
+  var = c("dengue_cases", "pdsi"),
   type = c("inc", "cov"),
   pop = "population",
   time = "date",
-  area = "micro_code",
+  unit = "micro_code",
   var_label = c("Dengue inc", "PDSI"),
   combine_legend = TRUE,
   ncol_legend = 1,
   ncol = 1,
-  align = "h")
-
-# Comparing seasonality plots
-plot_compare(
-  plot_function = plot_seasonality,
-  data = dengue_MS,
-  var = c("dengue_cases", "dengue_cases", "pdsi"),
-  type = c("counts", "inc", "cov"),
-  pop = "population",
-  time = "date",
-  area = "micro_code",
-  aggregate_space = "region_code",
-  pt = 100,
-  var_label = c("Dengue Cases", "Dengue inc", "Min Temp"),
-  ncol_legend = 1,
-  combine_legend = TRUE)
+  align = "h"
+)
 
 # Comparing heatmaps plots
 plot_compare(
@@ -78,11 +65,12 @@ plot_compare(
   type = c("inc", "cov"),
   pop = "population",
   time = "date",
-  area = "micro_code",
+  unit = "micro_code",
   var_label = c("Dengue Cases", "Min Temp"),
   palette = c("Reds", "Blues"),
   ncol_legend = 1,
-  combine_xaxis = TRUE)
+  combine_xaxis = TRUE
+)
 
 # Comparing map plots
 plot_compare(
@@ -92,14 +80,15 @@ plot_compare(
   type = c("inc", "cov"),
   pop = "population",
   time = "date",
-  area = "micro_code",
-  var_label= c("Dengue Incidence", "Max Temperature"),
+  unit = "micro_code",
+  var_label = c("Dengue Incidence", "Max Temperature"),
   palette = c("Reds", "Blues"),
   map = map_MS,
-  map_area = "code",
+  map_unit = "code",
   aggregate_time = "all",
   ncol_legend = 1,
-  combine_xaxis =TRUE)
+  combine_xaxis = TRUE
+)
 }
 \seealso{
 \code{\link{plot_multiple}}, \code{\link{plot_combine}}

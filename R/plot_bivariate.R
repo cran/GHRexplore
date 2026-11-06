@@ -8,8 +8,9 @@
 #' covariate or disease case observations for one or multiple locations.
 #' @param var Character vector of covariate names with length 2 (x, y). One of
 #' them can be a factor.
-#' @param area Character, the name of the variable that identifies the different
-#' areal units or any other grouping of interest. If specified, results are
+#' @param unit Character, the name of the variable that identifies the
+#' different units for which a time series is available, typically a
+#' spatial unit, or any other grouping of interest. If specified, results are
 #' grouped by this variable. Defaults to NULL (no grouping).
 #' @param facet If TRUE, plot each grouping in a different facet.
 #' @param free_x_scale If TRUE and facet=TRUE, the x-axis scale is free in
@@ -22,10 +23,11 @@
 #' @param palette GHR, RColorBrewer or colorspace palette (e.g. "Purp").
 #' Single R colors in `colors()` or hex codes can be used when there is no
 #' grouping or facets are used. Use "-" before the palette name
-#' (e.g., "-Reds") to reverse it. Defaults to a dark green when `area` is
+#' (e.g., "-Reds") to reverse it. Defaults to a dark green when `unit` is
 #' NULL or when `facet` is TRUE, otherwise defaults to the "IDE2" palette.
 #' @param ... Additional arguments to be passed to `geom_point` or
 #' `geom_boxplot`, e.g. alpha=0.5 and size=2.
+#' @param area Deprecated, use `unit` instead.
 #'
 #' @return A ggplot2 scatterplot or boxplot graph.
 #' @export
@@ -36,39 +38,46 @@
 #' data("dengue_MS")
 #'
 #' # Scatter (two numeric variables) - No grouping
-#' plot_bivariate(dengue_MS,
-#'                var = c("pop_density", "tmin"),
-#'                palette = "#d04a2d")
+#' plot_bivariate(dengue_MS, var = c("pop_density", "tmin"), palette = "#d04a2d")
 #'
 #' # Scatter (two numeric variables) - Grouping in the same graph
-#' plot_bivariate(dengue_MS,
-#'                var = c("pop_density", "tmin"),
-#'                var_label = c("Pop. density", "Min temp."),
-#'                area = "micro_code")
+#' plot_bivariate(
+#'   dengue_MS,
+#'   var = c("pop_density", "tmin"),
+#'   var_label = c("Pop. density", "Min temp."),
+#'   unit = "micro_code"
+#' )
 #'
 #' # Scatter  (two numeric variables) - Grouping in facets
-#' plot_bivariate(dengue_MS,
-#'                var = c("pop_density", "tmin"),
-#'                var_label = c("Pop. density", "Min temp."),
-#'                area = "micro_code", facet = TRUE,
-#'                free_x_scale = TRUE)
+#' plot_bivariate(
+#'   dengue_MS,
+#'   var = c("pop_density", "tmin"),
+#'   var_label = c("Pop. density", "Min temp."),
+#'   unit = "micro_code",
+#'   facet = TRUE,
+#'   free_x_scale = TRUE
+#' )
 #'
 #' # Boxplots (one numeric, one categorical) - No grouping
-#' plot_bivariate(dengue_MS,
-#'                var = c("pop_density", "biome_name"),
-#'                var_label = c("Pop. density", "Min temp."),
-#'                palette = "royalblue")
+#' plot_bivariate(
+#'   dengue_MS,
+#'   var = c("pop_density", "biome_name"),
+#'   var_label = c("Pop. density", "Biome"),
+#'   palette = "royalblue"
+#' )
 #'
 #' # Boxplots (one numeric, one categorical) - Grouping
-#' plot_bivariate(dengue_MS,
-#'                var = c("biome_name", "tmin"),
-#'                area = "meso_code",
-#'                palette = "Accent")
+#' plot_bivariate(
+#'   dengue_MS,
+#'   var = c("biome_name", "tmin"),
+#'   unit = "meso_code",
+#'   palette = "Accent"
+#' )
 
 plot_bivariate <- function(
   data,
   var,
-  area = NULL,
+  unit = NULL,
   facet = FALSE,
   free_x_scale = FALSE,
   free_y_scale = FALSE,
@@ -76,7 +85,8 @@ plot_bivariate <- function(
   var_label = NULL,
   legend = NULL,
   palette = NULL,
-  ...
+  ...,
+  area = NULL
 ) {
   # Check minimum required arguments are missing
   args <- match.call()
@@ -113,9 +123,12 @@ plot_bivariate <- function(
     )
   }
 
-  # Check that 'area' is valid if specified
-  if (!is.null(area) && is.null(data[[area]])) {
-    stop("No column of the data matches the 'area' argument")
+  # Soft-deprecate 'area' in favor of 'unit'
+  unit <- .deprecate_arg(unit, area, "unit", "area")
+
+  # Check that 'unit' is valid if specified
+  if (!is.null(unit) && is.null(data[[unit]])) {
+    stop("No column of the data matches the 'unit' argument")
   }
 
   # Check for missing values in 'var' variables
@@ -126,46 +139,50 @@ plot_bivariate <- function(
   # Define variables. Only one can be categorical
   var1 <- var[1]
   var2 <- var[2]
-  if (
-    all(
-      c(class(data[[var1]]), class(data[[var2]])) %in% c("character", "factor")
-    )
-  ) {
+  is_categorical <- function(x) is.character(x) || is.factor(x)
+  if (is_categorical(data[[var1]]) && is_categorical(data[[var2]])) {
     stop("Only one categorical variable is allowed.")
   }
 
   # Default palette
   if (is.null(palette)) {
-    palette <- ifelse(is.null(area) | isTRUE(facet), "#168c81", "IDE2")
+    palette <- ifelse(is.null(unit) | isTRUE(facet), "#168c81", "IDE2")
   }
 
-  ## 1.A: no area specified ----
-  if (is.null(area)) {
+  # Check facet
+  if (isTRUE(facet) && is.null(unit)) {
+    warning("Multiple facets not possible for a single time series")
+  }
+
+  ## 1.A: no unit specified ----
+  if (is.null(unit)) {
     data <- data |>
       dplyr::select(
         x = {{ var1 }},
         y = {{ var2 }}
       )
   } else {
-    ## 1.B: specified area ----
+    ## 1.B: specified unit ----
     data <- data |>
       dplyr::select(
         x = {{ var1 }},
         y = {{ var2 }},
-        area = {{ area }}
+        unit = {{ unit }}
       ) |>
       dplyr::mutate(
-        area = as.character(area)
+        unit = as.character(unit)
       )
 
-    narea <- length(unique(data$area))
-    my_palette <- GHR_palette(palette, narea)(narea)
+    if (!isTRUE(facet)) {
+      nunit <- length(unique(data$unit))
+      my_palette <- GHR_palette(palette, nunit)(nunit)
+    }
   }
 
   # Plotting ----
 
   # Single color
-  if (is.null(area) || isTRUE(facet)) {
+  if (is.null(unit) || isTRUE(facet)) {
     my_palette <- GHR_palette(palette, 3)(3)
     single_color <- my_palette[3]
 
@@ -186,7 +203,7 @@ plot_bivariate <- function(
 
   # Create legend label
   if (is.null(legend)) {
-    legend <- "Area"
+    legend <- "Unit"
   }
 
   out <- ggplot2::ggplot(data) +
@@ -200,20 +217,18 @@ plot_bivariate <- function(
   }
 
   # Boxplot
-  if (
-    any(c(class(data[["x"]]), class(data[["y"]])) %in% c("character", "factor"))
-  ) {
-    if (is.null(area) || isTRUE(facet)) {
+  if (is_categorical(data[["x"]]) || is_categorical(data[["y"]])) {
+    if (is.null(unit) || isTRUE(facet)) {
       out <- out +
         ggplot2::geom_boxplot(
-          ggplot2::aes(x = .data$x, y = .data$y, colour = area),
+          ggplot2::aes(x = .data$x, y = .data$y, colour = unit),
           col = single_color,
           ...
         )
     } else {
       out <- out +
         ggplot2::geom_boxplot(
-          ggplot2::aes(x = .data$x, y = .data$y, colour = area),
+          ggplot2::aes(x = .data$x, y = .data$y, colour = unit),
           ...
         ) +
         ggplot2::scale_color_manual(values = my_palette, name = legend)
@@ -221,17 +236,17 @@ plot_bivariate <- function(
   } else {
     # Numerical
 
-    if (is.null(area) || isTRUE(facet)) {
+    if (is.null(unit) || isTRUE(facet)) {
       out <- out +
         ggplot2::geom_point(
-          ggplot2::aes(x = .data$x, y = .data$y, colour = area),
+          ggplot2::aes(x = .data$x, y = .data$y, colour = unit),
           col = single_color,
           ...
         )
     } else {
       out <- out +
         ggplot2::geom_point(
-          ggplot2::aes(x = .data$x, y = .data$y, colour = area),
+          ggplot2::aes(x = .data$x, y = .data$y, colour = unit),
           ...
         ) +
         ggplot2::scale_color_manual(values = my_palette, name = legend)
@@ -239,7 +254,7 @@ plot_bivariate <- function(
   }
 
   # Adjust facet scales if facet == TRUE
-  if (facet == TRUE && !is.null(area)) {
+  if (isTRUE(facet) && !is.null(unit)) {
     # Determine scales
     facet_scales <- "fixed"
     if (free_x_scale && free_y_scale) {
@@ -251,7 +266,7 @@ plot_bivariate <- function(
     }
 
     out <- out +
-      ggplot2::facet_wrap(~area, scales = facet_scales) +
+      ggplot2::facet_wrap(~unit, scales = facet_scales) +
       ggplot2::guides(color = "none")
   }
 

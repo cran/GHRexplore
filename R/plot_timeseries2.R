@@ -6,7 +6,9 @@
 #' @param data Data frame containing equally spaced (daily, weekly, monthly)
 #' covariate or disease case observations for one or multiple locations.
 #' @param var A character vector of length 2 (left axis, right axis) identifying
-#' the variables to be plotted.
+#' the variables to be plotted. Neither variable can be constant over the
+#' plotted range, as this makes it impossible to compute a secondary axis
+#' scale.
 #' @param time Name of the variable that identifies the temporal dimension
 #' of the data frame. Its values must be in date format ("yyyy-mm-dd")
 #' representing the day of observation for daily data, the first day of the
@@ -19,10 +21,10 @@
 #' needed if `type='inc'`.
 #' @param pt Numerical only used for `type='inc'`. It represents the scale
 #' of the person-time (default 100,000) for incidence rates.
-#' @param area Name of variable that identifies the different locations
-#' (e.g., areal units) for which a time series is available.
-#' @param aggregate_space Name of variable used to define spatial aggregation
-#' groups.
+#' @param unit Name of the variable that identifies the different units for
+#' which a time series is available, typically a spatial unit.
+#' @param aggregate_space Name of variable used to define spatial
+#' aggregation groups that contain the different units.
 #' @param aggregate_time Temporal scale used to perform
 #' temporal aggregation. Options are: "week" (ISO 8601), "month", "year".
 #' @param aggregate_space_fun Character indicating the function to be used
@@ -40,13 +42,12 @@
 #' @param legend Character with a custom name for the legend.
 #' @param ylab A character vector of length 2  (left, right) for the y-axes.
 #' @param xlab Label for the x-axis.
-#' @param free_y_scale Logical, default FALSE. Allows different scales in the
-#' y_axis when facets are used.
 #' @param palette A character vector of length 2 (left axis, right axis)
 #' indicating the colours (R or hex codes) to use for each of the two
-#' variables).
+#' variables.
 #' @param alpha Numerical between 0 and 1 determining the transparency of the
-#' lines.
+#' lines. Defaults to 0.9.
+#' @param area Deprecated, use `unit` instead.
 #' @return A dual-axis ggplot2 time series plot.
 #' @seealso [plot_timeseries] for single-axis time series plots.
 #' @export
@@ -57,35 +58,40 @@
 #' data("dengue_SP")
 #'
 #' # Plotting two covariates with temporal aggregation, align using the mean
-#' plot_timeseries2(dengue_SP,
-#'                  var = c("temp_med", "precip_tot"),
-#'                  time = "date",
-#'                  align = "mean",
-#'                  aggregate_time = "month")
+#' plot_timeseries2(
+#'   dengue_SP,
+#'   var = c("temp_med", "precip_tot"),
+#'   time = "date",
+#'   align = "mean",
+#'   aggregate_time = "month"
+#' )
 #'
 #' # Plotting case incidence and a covariate with temporal aggregation
 #' # and customized colours and labels
-#' plot_timeseries2(dengue_SP,
-#'                  var = c("cases", "precip_tot"),
-#'                  type = c("inc", "cov"),
-#'                  var_label = c("Incidence", "Precipitation"),
-#'                  title = "Precipitation and dengue incidence in Sao Paulo",
-#'                  time = "date",
-#'                  pop = "pop",
-#'                  aggregate_time = "month",
-#'                  palette = c("darkgreen", "royalblue"),
-#'                  alpha = 0.8)
+#' plot_timeseries2(
+#'   dengue_SP,
+#'   var = c("cases", "precip_tot"),
+#'   type = c("inc", "cov"),
+#'   var_label = c("Incidence", "Precipitation"),
+#'   title = "Precipitation and dengue incidence in Sao Paulo",
+#'   time = "date",
+#'   pop = "pop",
+#'   aggregate_time = "month",
+#'   palette = c("darkgreen", "royalblue"),
+#'   alpha = 0.8
+#' )
 #'
 #' # Plotting case incidence and a covariate with spatial aggregation
-#' plot_timeseries2(dengue_MS,
-#'                  var = c("dengue_cases", "pdsi"),
-#'                  type = c("inc", "cov"),
-#'                  pop = "population",
-#'                  time = "date",
-#'                  area = "micro_code",
-#'                  aggregate_space = "meso_code")
+#' plot_timeseries2(
+#'   dengue_MS,
+#'   var = c("dengue_cases", "pdsi"),
+#'   type = c("inc", "cov"),
+#'   pop = "population",
+#'   time = "date",
+#'   unit = "micro_code",
+#'   aggregate_space = "meso_code"
+#' )
 #'
-
 plot_timeseries2 <- function(
   data,
   var,
@@ -93,7 +99,7 @@ plot_timeseries2 <- function(
   type = c("cov", "cov"),
   pop = NULL,
   pt = 100000,
-  area = NULL,
+  unit = NULL,
   aggregate_space = NULL,
   aggregate_time = NULL,
   aggregate_space_fun = "mean",
@@ -104,52 +110,21 @@ plot_timeseries2 <- function(
   legend = "Variable",
   ylab = NULL,
   xlab = NULL,
-  free_y_scale = FALSE,
   palette = c("#168c81", "#B98AFB"),
-  alpha = 0.9
+  alpha = 0.9,
+  area = NULL
 ) {
   # Input checks ----
 
-  # Check data exists and is a data.frame
-  if (missing(data)) {
-    stop("Error: Missing required argument 'data'")
-  } else if (!is.data.frame(data)) {
-    stop("'data' should be a data.frame")
-  }
+  # Check data, var, time, and type
+  .validate_core_inputs(data, var, time, type, pair = TRUE)
 
-  # Check if numeric 'var' exists in data
-  if (missing(var)) {
-    stop("Error: Missing required argument 'var'")
-  } else if (length(var) != 2) {
-    stop("Error: 'var' must have length 2")
-  } else if (!all(var %in% names(data))) {
-    stop("The columns of the data do not include the 'var' argument")
-  } else if (!is.numeric(data[[var[1]]]) || !is.numeric(data[[var[2]]])) {
-    stop("'var' should be numeric")
-  } else {
-    .check_na(var[1], data)
-    .check_na(var[2], data)
-  }
+  # Soft-deprecate 'area' in favor of 'unit'
+  unit <- .deprecate_arg(unit, area, "unit", "area")
 
-  # Check time exists, is in the data.frame and is in date format
-  if (missing(time)) {
-    stop("Error: Missing required argument 'time'")
-  } else if (is.null(data[[time]])) {
-    stop("'time' not found in the data")
-  } else if (any(is.na(.ymd_strict(data[[time]])))) {
-    stop("'Date' should be in 'yyyy-mm-dd' format")
-  }
-
-  # Check that 'type' is valid
-  if (length(type) != 2) {
-    stop("Error: 'var' must have length 2")
-  } else if (!all(type %in% c("cov", "counts", "inc"))) {
-    stop("type must be either 'cov', 'counts' or 'inc'")
-  }
-
-  # Check if 'area' exists in data
-  if (!is.null(area) && is.null(data[[area]])) {
-    stop("No column of the data matches the 'area' argument")
+  # Check if 'unit' exists in data
+  if (!is.null(unit) && is.null(data[[unit]])) {
+    stop("No column of the data matches the 'unit' argument")
   }
 
   # Check that 'aggregate_space' is valid if specified
@@ -157,9 +132,9 @@ plot_timeseries2 <- function(
     stop("No column of the data match the 'aggregate_space' argument")
   }
 
-  # Check that if 'aggregate_space' is valid area is also specified
-  if (!is.null(aggregate_space) && is.null(area)) {
-    stop("No 'area' argument provided")
+  # Check that if 'aggregate_space' is valid unit is also specified
+  if (!is.null(aggregate_space) && is.null(unit)) {
+    stop("No 'unit' argument provided")
   }
 
   # Check that 'aggregate_space_fun is one of the following functions
@@ -175,7 +150,7 @@ plot_timeseries2 <- function(
   ) {
     stop("aggregate_space_fun can be 'sum', 'mean' 'median'")
   } else if (!missing(aggregate_space_fun) && all(type != "cov")) {
-    message(paste0(
+    warning(paste0(
       "'aggregate_space_fun' for case counts and incidence rates ",
       "is predefined and cannot be modified."
     ))
@@ -218,27 +193,15 @@ plot_timeseries2 <- function(
     .check_na(time, data, error = TRUE)
   }
 
-  # Check for missing values in 'area' if specified
-  if (!is.null(area)) {
-    .check_na(area, data, error = TRUE)
+  # Check for missing values in 'unit' if specified
+  if (!is.null(unit)) {
+    .check_na(unit, data, error = TRUE)
   }
 
-  # Check requriements and missing for 'pop' if specified
-  if (any(type == "inc")) {
-    if (!is.null(pop)) {
-      if (is.null(data[[pop]])) {
-        stop("No column of the data matches the 'pop' argument")
-      } else {
-        .check_na(pop, data)
-      }
-    } else {
-      stop("'pop' required if type = 'inc'")
-    }
-    # Just fill for cov and counts since it is not used
-  } else if (all(type %in% c("cov", "counts")) && is.null(pop)) {
-    pop <- "pop"
-    data$pop <- rep(NA, length(data[[var[1]]]))
-  }
+  # Check requirements and missing for 'pop' if specified
+  resolved <- .resolve_pop(data, pop, type)
+  data <- resolved$data
+  pop <- resolved$pop
 
   # palette check
   if (length(palette) != 2) {
@@ -248,6 +211,11 @@ plot_timeseries2 <- function(
   # align check
   if (!align %in% c("min", "mean", "median")) {
     stop("'align' must be equal to either 'min', 'mean', or 'median'")
+  }
+
+  # alpha check
+  if (!is.numeric(alpha) || length(alpha) != 1 || alpha < 0 || alpha > 1) {
+    stop("'alpha' must be a single numeric value between 0 and 1")
   }
 
   # Length var_label and ylab
@@ -262,165 +230,79 @@ plot_timeseries2 <- function(
     stop("'ylab' must be a character vector of length 2")
   }
 
-  # Option A: single area, no aggregation ----
-  # 'area' is not specified and 'aggregation' is not required
+  # Option A: single unit, no aggregation ----
+  # 'unit' is not specified and 'aggregation' is not required
   # In this option data should be a single time series
-  if (is.null(area) && is.null(aggregate_space) && is.null(aggregate_time)) {
+  if (is.null(unit) && is.null(aggregate_space) && is.null(aggregate_time)) {
     # Check for duplicated dates and consecutive time points
-    .check_consecutive(data, time)
+    check_consecutive(data, time)
 
-    # Prepare data for plotting - 1
-    data1 <- data |>
-      dplyr::select(
-        dplyr::all_of(c(time, var[1], pop))
-      ) |>
-      rlang::set_names(c("time", "cases1", "pop1")) |>
-      dplyr::mutate(
-        time = as.Date(time),
-        inc1 = (.data$cases1 / .data$pop1) * pt
-      )
-    if (type[1] == "cov") {
-      data1$var1 <- data1$cases1
-    }
-
-    # Prepare data for plotting - 2
-    data2 <- data |>
-      dplyr::select(
-        dplyr::all_of(c(time, var[2], pop))
-      ) |>
-      rlang::set_names(c("time", "cases2", "pop2")) |>
-      dplyr::mutate(
-        time = as.Date(time),
-        inc2 = (.data$cases2 / .data$pop2) * pt
-      )
-    if (type[2] == "cov") {
-      data2$var2 <- data2$cases2
-    }
+    # Prepare data for plotting - 1 and 2
+    data1 <- .prep_var_no_agg(data, var[1], type[1], pop, time, NULL, pt, "1")
+    data2 <- .prep_var_no_agg(data, var[2], type[2], pop, time, NULL, pt, "2")
 
     # Merge
     data <- dplyr::full_join(data1, data2, by = "time")
   } else if (
-    !is.null(area) && is.null(aggregate_space) && is.null(aggregate_time)
+    !is.null(unit) && is.null(aggregate_space) && is.null(aggregate_time)
   ) {
     # Option B: multiple areas, no aggregation ----
-    # 'area' is specified and 'aggregation' is not required (Multiple TS)
+    # 'unit' is specified and 'aggregation' is not required (Multiple TS)
     # Check for duplicated dates and consecutive time points
-    .check_consecutive(data, time, area)
+    check_consecutive(data, time, unit)
 
     # Warning too many areas
-    if (length(unique(data[[area]])) > 15) {
+    if (length(unique(data[[unit]])) > 15) {
       warning(paste(
         "More than 15 time series detected.",
         "Try 'aggregate_space'?"
       ))
     }
 
-    # Prepare data for plotting - 1
-    data1 <- data |>
-      dplyr::select(
-        dplyr::all_of(c(time, var[1], pop, area))
-      ) |>
-      rlang::set_names(c("time", "cases1", "pop1", "area")) |>
-      dplyr::mutate(
-        time = as.Date(time),
-        area = as.character(area),
-        inc1 = (.data$cases1 / .data$pop1) * pt
-      )
-    if (type[1] == "cov") {
-      data1$var1 <- data1$cases1
-    }
-
-    # Prepare data for plotting - 2
-    data2 <- data |>
-      dplyr::select(
-        dplyr::all_of(c(time, var[2], pop, area))
-      ) |>
-      rlang::set_names(c("time", "cases2", "pop2", "area")) |>
-      dplyr::mutate(
-        time = as.Date(time),
-        area = as.character(area),
-        inc2 = (.data$cases2 / .data$pop2) * pt
-      )
-    if (type[2] == "cov") {
-      data2$var2 <- data2$cases2
-    }
+    # Prepare data for plotting - 1 and 2
+    data1 <- .prep_var_no_agg(data, var[1], type[1], pop, time, unit, pt, "1")
+    data2 <- .prep_var_no_agg(data, var[2], type[2], pop, time, unit, pt, "2")
 
     # Merge
-    data <- dplyr::full_join(data1, data2, by = c("time", "area"))
+    data <- dplyr::full_join(data1, data2, by = c("time", "unit"))
   } else if (!is.null(aggregate_space) || !is.null(aggregate_time)) {
     # Option C: aggregation ----
     # aggregation over space or time is required
     # Check for duplicated dates and consecutive time points
-    .check_consecutive(data, time, area)
+    check_consecutive(data, time, unit)
 
-    ## Option C.1: covariate ----
-    if (type[1] == "cov") {
-      # Aggregate
-      data1 <- aggregate_cov(
-        data, # 1st var
-        var = var[1],
-        time = time,
-        area = area,
-        aggregate_time = aggregate_time,
-        aggregate_space = aggregate_space,
-        aggregate_space_fun = aggregate_space_fun,
-        aggregate_time_fun = aggregate_time_fun
-      )
-      names(data1)[names(data1) == "var"] <- "var1"
-    }
-
-    if (type[2] == "cov") {
-      # Aggregate
-      data2 <- aggregate_cov(
-        data, # 2nd var
-        var = var[2],
-        time = time,
-        area = area,
-        aggregate_time = aggregate_time,
-        aggregate_space = aggregate_space,
-        aggregate_space_fun = aggregate_space_fun,
-        aggregate_time_fun = aggregate_time_fun
-      )
-      names(data2)[names(data2) == "var"] <- "var2"
-    }
-
-    # Option C.2: Counts or inc ----
-    if (type[1] %in% c("counts", "inc")) {
-      # Aggregate
-      data1 <- aggregate_cases(
-        data, # 1st var
-        cases = var[1],
-        pop = pop,
-        time = time,
-        area = area,
-        aggregate_time = aggregate_time,
-        aggregate_space = aggregate_space,
-        pt = pt
-      )
-      names(data1)[names(data1) == "cases"] <- "cases1"
-      names(data1)[names(data1) == "pop"] <- "pop1"
-      names(data1)[names(data1) == "inc"] <- "inc1"
-    }
-
-    if (type[2] %in% c("counts", "inc")) {
-      # Aggregate
-      data2 <- aggregate_cases(
-        data, # 2nd var
-        cases = var[2],
-        pop = pop,
-        time = time,
-        area = area,
-        aggregate_time = aggregate_time,
-        aggregate_space = aggregate_space,
-        pt = pt
-      )
-      names(data2)[names(data2) == "cases"] <- "cases2"
-      names(data2)[names(data2) == "pop"] <- "pop2"
-      names(data2)[names(data2) == "inc"] <- "inc2"
-    }
+    # Aggregate 1st and 2nd var
+    data1 <- .prep_var_agg(
+      data,
+      var[1],
+      type[1],
+      pop,
+      time,
+      unit,
+      pt,
+      aggregate_space,
+      aggregate_time,
+      aggregate_space_fun,
+      aggregate_time_fun,
+      "1"
+    )
+    data2 <- .prep_var_agg(
+      data,
+      var[2],
+      type[2],
+      pop,
+      time,
+      unit,
+      pt,
+      aggregate_space,
+      aggregate_time,
+      aggregate_space_fun,
+      aggregate_time_fun,
+      "2"
+    )
 
     # Merge
-    data <- dplyr::full_join(data1, data2, by = c("time", "area"))
+    data <- dplyr::full_join(data1, data2, by = c("time", "unit"))
   }
 
   # Plotting ----
@@ -464,16 +346,9 @@ plot_timeseries2 <- function(
   if (!is.null(var_label)) {
     legend_label <- var_label
   } else {
-    legend_label <- c("", "")
-    legend_label[1] <- dplyr::case_when(
-      type[1] == "cov" ~ var[1],
-      type[1] == "counts" ~ "Case counts",
-      type[1] == "inc" ~ "Incidence"
-    )
-    legend_label[2] <- dplyr::case_when(
-      type[2] == "cov" ~ var[2],
-      type[2] == "counts" ~ "Case counts",
-      type[2] == "inc" ~ "Incidence"
+    legend_label <- c(
+      .default_legend_label(var[1], type[1]),
+      .default_legend_label(var[2], type[2])
     )
   }
 
@@ -485,61 +360,10 @@ plot_timeseries2 <- function(
     if (!is.null(var_label)) {
       ylab <- c(var_label[1], var_label[2])
     } else {
-      var_label <- var
-      if (type[1] == "cov") {
-        # 1st axis
-        ylab <- var[1]
-      } else if (type[1] == "counts") {
-        ylab <- "Case counts"
-      } else if (type[1] == "inc") {
-        if (is.null(aggregate_time) && !is.null(area)) {
-          time_interval <- .get_time_interval(
-            data = data,
-            time = "time",
-            area = "area"
-          )
-        } else if (is.null(aggregate_time) && is.null(area)) {
-          time_interval <- .get_time_interval(data = data, time = "time")
-        } else {
-          time_interval <- aggregate_time
-        }
-        ylab <- paste0(
-          "Incidence (",
-          format(pt, big.mark = ",", scientific = FALSE),
-          " person-",
-          time_interval,
-          ")"
-        )
-      }
-
-      if (type[2] == "cov") {
-        # 2nd axis
-        ylab <- c(ylab, var[2])
-      } else if (type[2] == "counts") {
-        ylab <- c(ylab, "Case counts")
-      } else if (type[2] == "inc") {
-        if (is.null(aggregate_time) && !is.null(area)) {
-          time_interval <- .get_time_interval(
-            data = data,
-            time = "time",
-            area = "area"
-          )
-        } else if (is.null(aggregate_time) && is.null(area)) {
-          time_interval <- .get_time_interval(data = data, time = "time")
-        } else {
-          time_interval <- aggregate_time
-        }
-        ylab <- c(
-          ylab,
-          paste0(
-            "Incidence (",
-            format(pt, big.mark = ",", scientific = FALSE),
-            " person-",
-            time_interval,
-            ")"
-          )
-        )
-      }
+      ylab <- c(
+        .default_ylab(var[1], type[1], data, unit, aggregate_time, pt),
+        .default_ylab(var[2], type[2], data, unit, aggregate_time, pt)
+      )
     }
   }
 
@@ -552,14 +376,21 @@ plot_timeseries2 <- function(
     ggplot2::theme_bw() +
     ggplot2::ylab(ylab[1]) +
     ggplot2::xlab(xlab) +
-    ggplot2::theme(
-      plot.title = ggplot2::element_text(hjust = 0.5),
-      legend.position = "bottom"
-    )
+    ggplot2::theme(legend.position = "bottom")
 
   # 2nd axis
-  scale <- diff(range(data$plot_var1, na.rm = TRUE)) /
-    diff(range(data$plot_var2, na.rm = TRUE))
+  range1 <- diff(range(data$plot_var1, na.rm = TRUE))
+  range2 <- diff(range(data$plot_var2, na.rm = TRUE))
+  if (isTRUE(range2 == 0)) {
+    stop(sprintf(
+      paste0(
+        "'%s' is constant over the plotted range; a secondary axis ",
+        "scale cannot be computed."
+      ),
+      var[2]
+    ))
+  }
+  scale <- range1 / range2
   if (align == "min") {
     shift <- min(data$plot_var1, na.rm = TRUE) -
       min(data$plot_var2, na.rm = TRUE) * scale
@@ -572,7 +403,7 @@ plot_timeseries2 <- function(
   }
   out <- out +
     ggplot2::geom_line(
-      aes(
+      ggplot2::aes(
         x = time,
         y = .data$plot_var2 * scale + shift,
         color = legend_label[2]
@@ -596,14 +427,9 @@ plot_timeseries2 <- function(
     ggplot2::labs(col = legend)
 
   # Facet
-  if (!is.null(area) || !is.null(aggregate_space)) {
-    if (isTRUE(free_y_scale)) {
-      out <- out +
-        ggplot2::facet_wrap(~area, scales = "free_y")
-    } else {
-      out <- out +
-        ggplot2::facet_wrap(~area)
-    }
+  if (!is.null(unit) || !is.null(aggregate_space)) {
+    out <- out +
+      ggplot2::facet_wrap(~unit)
   }
 
   # Add title if not NULL
@@ -616,7 +442,7 @@ plot_timeseries2 <- function(
 
   # Adjust breaks dynamically: fewer labels for larger datasets
   if (nyears > 2) {
-    if (!is.null(area)) {
+    if (!is.null(unit)) {
       break_interval <- ifelse(
         nyears > 50,
         "5 years",
@@ -633,7 +459,7 @@ plot_timeseries2 <- function(
       ggplot2::scale_x_date(
         date_breaks = break_interval,
         date_labels = "%Y",
-        expand = expansion(mult = 0.02)
+        expand = ggplot2::expansion(mult = 0.02)
       ) +
       ggplot2::theme(
         axis.text.x = ggplot2::element_text(angle = 90, hjust = 1, vjust = 0.5)
@@ -642,7 +468,7 @@ plot_timeseries2 <- function(
     out <- out +
       ggplot2::scale_x_date(date_labels = "%Y-%m-%d")
 
-    if (!is.null(area)) {
+    if (!is.null(unit)) {
       out <- out +
         ggplot2::theme(
           axis.text.x = ggplot2::element_text(
@@ -656,4 +482,152 @@ plot_timeseries2 <- function(
 
   # return the final plot
   return(out)
+}
+
+
+#' .prep_var_no_agg
+#' @description Prepares a single variable/axis of `plot_timeseries2()` for
+#' plotting when no spatial or temporal aggregation is required (Options A
+#' and B: single or multiple units).
+#' @param data Data frame containing the raw input data.
+#' @param var Name of the variable column for this axis.
+#' @param type Type of `var`: "cov", "counts", or "inc".
+#' @param pop Name of the population column.
+#' @param time Name of the time column.
+#' @param unit Optional name of the unit column (NULL if not used).
+#' @param pt Scale of the person-time for incidence rates.
+#' @param suffix Character appended to the resulting column names ("1" or "2").
+#' @return A data frame with (suffixed) `time`, `unit` (if `unit` is not
+#' NULL), `cases`, `pop`, `inc`, and, for `type == "cov"`, `var` columns.
+#' @noRd
+.prep_var_no_agg <- function(data, var, type, pop, time, unit, pt, suffix) {
+  out <- data |>
+    dplyr::select(dplyr::all_of(c(time, var, pop, unit))) |>
+    rlang::set_names(c(
+      "time",
+      paste0("cases", suffix),
+      paste0("pop", suffix),
+      if (!is.null(unit)) "unit"
+    ))
+  out$time <- as.Date(out$time)
+  if (!is.null(unit)) {
+    out$unit <- as.character(out$unit)
+  }
+  out[[paste0("inc", suffix)]] <- (out[[paste0("cases", suffix)]] /
+    out[[paste0("pop", suffix)]]) *
+    pt
+  if (type == "cov") {
+    out[[paste0("var", suffix)]] <- out[[paste0("cases", suffix)]]
+  }
+  out
+}
+
+#' .prep_var_agg
+#' @description Prepares a single variable/axis of `plot_timeseries2()` for
+#' plotting when spatial and/or temporal aggregation is required (Option C),
+#' dispatching to `aggregate_cov()` or `aggregate_cases()` depending on
+#' `type`.
+#' @inheritParams .prep_var_no_agg
+#' @param aggregate_space,aggregate_time,aggregate_space_fun,aggregate_time_fun
+#' Aggregation arguments forwarded to `aggregate_cov()`/`aggregate_cases()`.
+#' @return An aggregated data frame with (suffixed) `cases`/`var`, `pop`, and
+#' `inc` columns, as returned by `aggregate_cov()`/`aggregate_cases()`.
+#' @noRd
+.prep_var_agg <- function(
+  data,
+  var,
+  type,
+  pop,
+  time,
+  unit,
+  pt,
+  aggregate_space,
+  aggregate_time,
+  aggregate_space_fun,
+  aggregate_time_fun,
+  suffix
+) {
+  if (type == "cov") {
+    out <- aggregate_cov(
+      data,
+      var = var,
+      time = time,
+      unit = unit,
+      aggregate_time = aggregate_time,
+      aggregate_space = aggregate_space,
+      aggregate_space_fun = aggregate_space_fun,
+      aggregate_time_fun = aggregate_time_fun
+    )
+    names(out)[names(out) == "var"] <- paste0("var", suffix)
+  } else {
+    out <- aggregate_cases(
+      data,
+      cases = var,
+      pop = pop,
+      time = time,
+      unit = unit,
+      aggregate_time = aggregate_time,
+      aggregate_space = aggregate_space,
+      pt = pt
+    )
+    names(out)[names(out) == "cases"] <- paste0("cases", suffix)
+    names(out)[names(out) == "pop"] <- paste0("pop", suffix)
+    names(out)[names(out) == "inc"] <- paste0("inc", suffix)
+  }
+  out
+}
+
+#' .default_legend_label
+#' @description Builds the default legend label for a single variable/axis of
+#' `plot_timeseries2()`, based on its `type`.
+#' @param var Name of the variable column for this axis.
+#' @param type Type of `var`: "cov", "counts", or "inc".
+#' @return A character string with the default legend label.
+#' @noRd
+.default_legend_label <- function(var, type) {
+  dplyr::case_when(
+    type == "cov" ~ var,
+    type == "counts" ~ "Case counts",
+    type == "inc" ~ "Incidence"
+  )
+}
+
+#' .default_ylab
+#' @description Builds the default y-axis label for a single variable/axis of
+#' `plot_timeseries2()`, based on its `type`.
+#' @param var Name of the variable column for this axis.
+#' @param type Type of `var`: "cov", "counts", or "inc".
+#' @param data The (already prepared) plotting data frame, used to detect the
+#' time interval for incidence labels.
+#' @param unit Optional name of the unit column (NULL if not used).
+#' @param aggregate_time Temporal aggregation scale, if any.
+#' @param pt Scale of the person-time for incidence rates.
+#' @return A character string with the default y-axis label.
+#' @noRd
+.default_ylab <- function(var, type, data, unit, aggregate_time, pt) {
+  if (type == "cov") {
+    return(var)
+  }
+  if (type == "counts") {
+    return("Case counts")
+  }
+  # type == "inc"
+  if (is.null(aggregate_time) && !is.null(unit)) {
+    time_interval <- get_time_interval(
+      data = data,
+      time = "time",
+      unit = "unit"
+    )
+  } else if (is.null(aggregate_time) && is.null(unit)) {
+    time_interval <- get_time_interval(data = data, time = "time")
+  } else {
+    time_interval <- aggregate_time
+  }
+  paste0(
+    "Incidence (",
+    format(pt, big.mark = ",", scientific = FALSE),
+    " person-",
+    time_interval,
+    ")"
+  )
 }

@@ -3,7 +3,7 @@
 \docType{data}
 \name{map_MS}
 \alias{map_MS}
-\title{Municipality boundaries of \emph{Mato Grosso do Sul}}
+\title{Administrative boundaries of \emph{Mato Grosso do Sul}}
 \format{
 A simple feature (sf) object including 11 rows and 2 columns:
 \describe{

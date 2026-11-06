@@ -10,15 +10,14 @@ GHR_palette(palette, ncols = 30)
 GHR_palettes()
 }
 \arguments{
-\item{palette}{Name of the GHR, RcolorBrewer or colorspace palette. Use "-"
+\item{palette}{Name of the GHR, RColorBrewer or colorspace palette. Use "-"
 before the palette name (e.g., "-Reds") to reverse it. A vector of custom
 colors is also possible.}
 
 \item{ncols}{Number of colors to sample.}
 }
 \value{
-GHR_palette() returns the function that generates the color palette and the
-attribute 'na_color'.\cr
+GHR_palette() returns the function that generates the color palette.\cr
 GHR_palettes() returns a plot with the custom GHR palettes.
 }
 \description{

@@ -45,14 +45,22 @@ test_that("epiyw_to_date handles week 53 correctly", {
   )
 })
 
+test_that("epiyw_to_date rejects week 53 for epiyears without one", {
+  # 2021 (ISO, week_start = Monday) has only 52 epiweeks
+  expect_error(
+    epiyw_to_date("2021-53", "Monday"),
+    "'epiyw' contains epiweek 53 for an epiyear that only has 52 epiweeks."
+  )
+})
+
 test_that("epiyw_to_date validates input format", {
   expect_error(
     epiyw_to_date(202501),
-    "epiyw' must be numeric in 'YYYY-WW' format."
+    "'epiyw' must be a character in 'YYYY-WW' format."
   )
   expect_error(
     epiyw_to_date("2025-W1"),
-    "epiyw' must be numeric in 'YYYY-WW' format."
+    "'epiyw' must be a character in 'YYYY-WW' format."
   )
   expect_error(
     epiyw_to_date(c("2025-01", NA_character_)),
@@ -65,7 +73,11 @@ test_that("epiyw_to_date validates input format", {
 test_that("epiyw_to_date validates weekday", {
   expect_error(
     epiyw_to_date("2025-01", weekday = "Funday"),
-    "'weekday' no recognised."
+    "'weekday' not recognised."
+  )
+  expect_error(
+    epiyw_to_date("2025-01", weekday = c("Monday", "Tuesday")),
+    "Only one 'weekday' is possible"
   )
 })
 
@@ -85,9 +97,11 @@ test_that("date_to_epiyw converts known dates correctly", {
 test_that("date_to_epiyw handles vector inputs", {
   d <- as.Date(c("2024-12-30", "2025-01-06"))
   out <- date_to_epiyw(d, "Monday")
+  out2 <- date_to_epiyw(d, "monday")
   expect_length(out, 2)
   expect_true(is.character(out))
   expect_equal(out, c("2025-01", "2025-02"))
+  expect_equal(out, out2)
 })
 
 
@@ -103,11 +117,20 @@ test_that("date_to_epiyw and epiyw_to_date are inverse functions", {
 })
 
 test_that("date_to_epiyw validates inputs", {
-  expect_error(date_to_epiyw("2024-12-30"))
-  expect_error(date_to_epiyw(as.Date(c("2024-12-30", NA))))
-  expect_error(date_to_epiyw(as.Date("2024-12-30"), weekday = "Funday"))
+  expect_error(date_to_epiyw("2024-12-30"), "'date' must be of type 'Date'.")
+  expect_error(
+    date_to_epiyw(as.Date(c("2024-12-30", NA))),
+    "'date' contains missing values."
+  )
+  expect_error(
+    date_to_epiyw(as.Date("2024-12-30"), weekday = "Funday"),
+    "'weekday' not recognised."
+  )
+  expect_error(
+    date_to_epiyw(as.Date("2024-12-30"), weekday = c("Monday", "Tuesday")),
+    "Only one 'weekday' is possible"
+  )
 })
-
 
 # Extensive check with lubridate ----
 test_that("GHR epiweek functions match lubridate's", {

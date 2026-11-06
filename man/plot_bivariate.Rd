@@ -7,7 +7,7 @@
 plot_bivariate(
   data,
   var,
-  area = NULL,
+  unit = NULL,
   facet = FALSE,
   free_x_scale = FALSE,
   free_y_scale = FALSE,
@@ -15,7 +15,8 @@ plot_bivariate(
   var_label = NULL,
   legend = NULL,
   palette = NULL,
-  ...
+  ...,
+  area = NULL
 )
 }
 \arguments{
@@ -25,8 +26,9 @@ covariate or disease case observations for one or multiple locations.}
 \item{var}{Character vector of covariate names with length 2 (x, y). One of
 them can be a factor.}
 
-\item{area}{Character, the name of the variable that identifies the different
-areal units or any other grouping of interest. If specified, results are
+\item{unit}{Character, the name of the variable that identifies the
+different units for which a time series is available, typically a
+spatial unit, or any other grouping of interest. If specified, results are
 grouped by this variable. Defaults to NULL (no grouping).}
 
 \item{facet}{If TRUE, plot each grouping in a different facet.}
@@ -46,11 +48,13 @@ each facet.}
 \item{palette}{GHR, RColorBrewer or colorspace palette (e.g. "Purp").
 Single R colors in \code{colors()} or hex codes can be used when there is no
 grouping or facets are used. Use "-" before the palette name
-(e.g., "-Reds") to reverse it. Defaults to a dark green when \code{area} is
+(e.g., "-Reds") to reverse it. Defaults to a dark green when \code{unit} is
 NULL or when \code{facet} is TRUE, otherwise defaults to the "IDE2" palette.}
 
 \item{...}{Additional arguments to be passed to \code{geom_point} or
 \code{geom_boxplot}, e.g. alpha=0.5 and size=2.}
+
+\item{area}{Deprecated, use \code{unit} instead.}
 }
 \value{
 A ggplot2 scatterplot or boxplot graph.
@@ -65,32 +69,39 @@ grouped boxplots if one of them is categorical.
 data("dengue_MS")
 
 # Scatter (two numeric variables) - No grouping
-plot_bivariate(dengue_MS,
-               var = c("pop_density", "tmin"),
-               palette = "#d04a2d")
+plot_bivariate(dengue_MS, var = c("pop_density", "tmin"), palette = "#d04a2d")
 
 # Scatter (two numeric variables) - Grouping in the same graph
-plot_bivariate(dengue_MS,
-               var = c("pop_density", "tmin"),
-               var_label = c("Pop. density", "Min temp."),
-               area = "micro_code")
+plot_bivariate(
+  dengue_MS,
+  var = c("pop_density", "tmin"),
+  var_label = c("Pop. density", "Min temp."),
+  unit = "micro_code"
+)
 
 # Scatter  (two numeric variables) - Grouping in facets
-plot_bivariate(dengue_MS,
-               var = c("pop_density", "tmin"),
-               var_label = c("Pop. density", "Min temp."),
-               area = "micro_code", facet = TRUE,
-               free_x_scale = TRUE)
+plot_bivariate(
+  dengue_MS,
+  var = c("pop_density", "tmin"),
+  var_label = c("Pop. density", "Min temp."),
+  unit = "micro_code",
+  facet = TRUE,
+  free_x_scale = TRUE
+)
 
 # Boxplots (one numeric, one categorical) - No grouping
-plot_bivariate(dengue_MS,
-               var = c("pop_density", "biome_name"),
-               var_label = c("Pop. density", "Min temp."),
-               palette = "royalblue")
+plot_bivariate(
+  dengue_MS,
+  var = c("pop_density", "biome_name"),
+  var_label = c("Pop. density", "Biome"),
+  palette = "royalblue"
+)
 
 # Boxplots (one numeric, one categorical) - Grouping
-plot_bivariate(dengue_MS,
-               var = c("biome_name", "tmin"),
-               area = "meso_code",
-               palette = "Accent")
+plot_bivariate(
+  dengue_MS,
+  var = c("biome_name", "tmin"),
+  unit = "meso_code",
+  palette = "Accent"
+)
 }

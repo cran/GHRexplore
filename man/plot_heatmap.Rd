@@ -11,7 +11,7 @@ plot_heatmap(
   type = "cov",
   pop = NULL,
   pt = 1e+05,
-  area = NULL,
+  unit = NULL,
   aggregate_space = NULL,
   aggregate_time = "month",
   aggregate_space_fun = "mean",
@@ -22,7 +22,8 @@ plot_heatmap(
   ylab = NULL,
   xlab = NULL,
   palette = NULL,
-  centering = NULL
+  centering = NULL,
+  area = NULL
 )
 }
 \arguments{
@@ -46,14 +47,14 @@ needed if \code{type='inc'}.}
 \item{pt}{Numerical only used for \code{type='inc'}. It represents the scale
 of the person-time (default 100,000) for incidence rates.}
 
-\item{area}{Name of variable that identifies the different locations
-(i.e., areal units) for which a time series is available.}
+\item{unit}{Name of the variable that identifies the different units for
+which a time series is available, typically a spatial unit.}
 
-\item{aggregate_space}{Name of variable used to define spatial aggregation
-groups.}
+\item{aggregate_space}{Name of variable used to define spatial
+aggregation groups that contain the different units.}
 
 \item{aggregate_time}{Temporal scale used to perform
-temporal aggregation. Options are: "week" (ISO 8601), "month", "year".}
+temporal aggregation. Options are: "week" (ISO 8601) or "month".}
 
 \item{aggregate_space_fun}{Character indicating the function to be used
 in the aggregation over space for \code{type="cov"}. Options are "mean" (default),
@@ -72,8 +73,7 @@ any of the in-built ggplot2 options such as  "log10" \code{log10(x)}, "log1p"
 
 \item{title}{Optional title of the plot.}
 
-\item{var_label}{Character with a custom name for the case or covariate
-variable.}
+\item{var_label}{Character with a custom name for 'var'.}
 
 \item{ylab}{Label for the y-axis.}
 
@@ -84,6 +84,8 @@ the palette name (e.g., "-Reds") to reverse it.}
 
 \item{centering}{Numerical or "median", defaults to NULL. If set,
 it centers the palette on that value.}
+
+\item{area}{Deprecated, use \code{unit} instead.}
 }
 \value{
 A ggplot2 heatmap plot.
@@ -97,34 +99,40 @@ incidence rates.
 data("dengue_MS")
 
 # Covariate heatmap with space aggregation
-plot_heatmap(dengue_MS,
-             var = "tmin",
-             time = "date",
-             var_label = "Minimum\ntemp.",
-             type = "cov",
-             area = "micro_code",
-             aggregate_space = "meso_code",
-             palette = "Blue-Red")
+plot_heatmap(
+  dengue_MS,
+  var = "tmin",
+  time = "date",
+  var_label = "Minimum\ntemp.",
+  type = "cov",
+  unit = "micro_code",
+  aggregate_space = "meso_code",
+  palette = "Blue-Red"
+)
 
 # Case count heatmap with log scale
-plot_heatmap(dengue_MS,
-             var = "dengue_cases",
-             time = "date",
-             type = "counts",
-             area = "micro_code",
-             palette = "Reds",
-             title = "Dengue counts",
-             var_label = "Dengue \ncounts",
-             transform = "log10p1")
+plot_heatmap(
+  dengue_MS,
+  var = "dengue_cases",
+  time = "date",
+  type = "counts",
+  unit = "micro_code",
+  palette = "Reds",
+  title = "Dengue counts",
+  var_label = "Dengue \ncounts",
+  transform = "log10p1"
+)
 
 # Case incidence (for 1,000 persons) heatmap with space aggregation
-plot_heatmap(dengue_MS,
-             var = "dengue_cases",
-             time = "date",
-             type = "inc",
-             pop = "population",
-             pt = 1000,
-             area = "micro_code",
-             aggregate_space = "meso_code",
-             palette = "Purp")
+plot_heatmap(
+  dengue_MS,
+  var = "dengue_cases",
+  time = "date",
+  type = "inc",
+  pop = "population",
+  pt = 1000,
+  unit = "micro_code",
+  aggregate_space = "meso_code",
+  palette = "Purp"
+)
 }

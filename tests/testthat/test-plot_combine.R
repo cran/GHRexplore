@@ -19,7 +19,7 @@ plots <- plot_multiple(
   var_label = c("X var", "Y var", "Z var"),
   palette = c("red", "blue", "green"),
   time = "date",
-  area = "region",
+  unit = "region",
 )
 
 test_that("plot_list must be a list of ggplot objects", {

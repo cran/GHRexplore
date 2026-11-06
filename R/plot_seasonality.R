@@ -16,12 +16,12 @@
 #' @param pop Character identifying the variable name for population. Only
 #' needed if `type='inc'`.
 #' @param pt Scale of the person-time (default 100,000) for incidence rates.
-#' @param area Name of variable that identifies the different locations
-#' (e.g., areal units) for which a time series is available.
-#' @param aggregate_space Name of variable used to define spatial aggregation
-#' groups.
+#' @param unit Name of the variable that identifies the different units for
+#' which a time series is available, typically a spatial unit.
+#' @param aggregate_space Name of variable used to define spatial
+#' aggregation groups that contain the different units.
 #' @param aggregate_time Temporal scale used to perform
-#' temporal aggregation. Options are: "week" (ISO 8601), "month", "year".
+#' temporal aggregation. Options are: "week" (ISO 8601) or "month".
 #' @param aggregate_space_fun Character indicating the function to be used
 #' in the aggregation over space for `type="cov"`. Options are "mean" (default),
 #' "median", "sum". For case counts and incidence, "sum" is always applied.
@@ -42,6 +42,7 @@
 #' @param free_y_scale If TRUE, the y-axis scale is free in each facet.
 #' @param palette GHR, RColorBrewer or colorspace palette. Use "-" before the
 #' palette name (e.g., "-Reds") to reverse it.
+#' @param area Deprecated, use `unit` instead.
 #'
 #' @return A ggplot2 seasonality plot.
 #' @export
@@ -51,37 +52,43 @@
 #' data("dengue_MS")
 #'
 #' # Seasonality plot of a covariate with space aggregation
-#' plot_seasonality(dengue_MS,
-#'                  var = "tmax",
-#'                  time = "date",
-#'                  var_label = "Max temp.",
-#'                  type = "cov",
-#'                  area = "micro_code",
-#'                  aggregate_space = "region_code")
+#' plot_seasonality(
+#'   dengue_MS,
+#'   var = "tmax",
+#'   time = "date",
+#'   var_label = "Max temp.",
+#'   type = "cov",
+#'   unit = "micro_code",
+#'   aggregate_space = "region_code"
+#' )
 #'
 #' # Plot case counts (log scale) with space aggregation
-#'  plot_seasonality(dengue_MS,
-#'                   var = "dengue_cases",
-#'                   time = "date",
-#'                   type = "counts",
-#'                   area = "micro_code",
-#'                   aggregate_space = "meso_code",
-#'                   transform = "log10p1",
-#'                   var_label = "Monthly Dengue Cases",
-#'                   xlab = "Month",
-#'                   ylab = "Number of cases",
-#'                   free_y_scale = TRUE)
+#' plot_seasonality(
+#'   dengue_MS,
+#'   var = "dengue_cases",
+#'   time = "date",
+#'   type = "counts",
+#'   unit = "micro_code",
+#'   aggregate_space = "meso_code",
+#'   transform = "log10p1",
+#'   var_label = "Monthly Dengue Cases",
+#'   xlab = "Month",
+#'   ylab = "Number of cases",
+#'   free_y_scale = TRUE
+#' )
 #'
 #' # Seasonality plot of incidence
-#' plot_seasonality(dengue_MS,
-#'                  var = "dengue_cases",
-#'                  time = "date",
-#'                  type = "inc",
-#'                  pop = "population",
-#'                  area = "micro_code",
-#'                  pt = 1000,
-#'                  title = "Monthly Dengue Incidence",
-#'                  palette = "Reds")
+#' plot_seasonality(
+#'   dengue_MS,
+#'   var = "dengue_cases",
+#'   time = "date",
+#'   type = "inc",
+#'   pop = "population",
+#'   unit = "micro_code",
+#'   pt = 1000,
+#'   title = "Monthly Dengue Incidence",
+#'   palette = "Reds"
+#' )
 #'
 plot_seasonality <- function(
   data,
@@ -90,7 +97,7 @@ plot_seasonality <- function(
   type = "cov",
   pop = NULL,
   pt = 100000,
-  area = NULL,
+  unit = NULL,
   aggregate_space = NULL,
   aggregate_time = "month",
   aggregate_space_fun = "mean",
@@ -101,45 +108,20 @@ plot_seasonality <- function(
   ylab = NULL,
   xlab = NULL,
   free_y_scale = FALSE,
-  palette = "IDE1"
+  palette = "IDE1",
+  area = NULL
 ) {
   # Input checks ----
 
-  # Check data exists and is a data.frame
-  if (missing(data)) {
-    stop("Error: Missing required argument 'data'")
-  } else if (!is.data.frame(data)) {
-    stop("'data' should be a data.frame")
-  }
+  # Check data, var, time, and type
+  .validate_core_inputs(data, var, time, type)
 
-  # Check if numeric 'var' exists in data
-  if (missing(var)) {
-    stop("Error: Missing required argument 'var'")
-  } else if (is.null(data[[var]])) {
-    stop("No column of the data matches the 'var' argument")
-  } else if (is.numeric(data[[var]]) == FALSE) {
-    stop("'var' should be numeric")
-  } else {
-    .check_na(var, data)
-  }
+  # Soft-deprecate 'area' in favor of 'unit'
+  unit <- .deprecate_arg(unit, area, "unit", "area")
 
-  # Check time exists, is in the data.frame and is in date format
-  if (missing(time)) {
-    stop("Error: Missing required argument 'time'")
-  } else if (is.null(data[[time]])) {
-    stop("'time' not found in the data")
-  } else if (any(is.na(.ymd_strict(data[[time]])))) {
-    stop("'Date' should be in 'yyyy-mm-dd' format")
-  }
-
-  # Check that 'type' is valid
-  if (!type %in% c("cov", "counts", "inc")) {
-    stop("type must be either 'cov', 'counts' or 'inc'")
-  }
-
-  # Check if 'area' exists in data
-  if (!is.null(area) && is.null(data[[area]])) {
-    stop("No column of the data matches the 'area' argument")
+  # Check if 'unit' exists in data
+  if (!is.null(unit) && is.null(data[[unit]])) {
+    stop("No column of the data matches the 'unit' argument")
   }
 
   # Check that 'aggregate_space' is valid if specified
@@ -147,9 +129,9 @@ plot_seasonality <- function(
     stop("No column of the data match the 'aggregate_space' argument")
   }
 
-  # Check that if 'aggregate_space' is valid area is also specified
-  if (!is.null(aggregate_space) && is.null(area)) {
-    stop("No 'area' argument provided")
+  # Check that if 'aggregate_space' is valid unit is also specified
+  if (!is.null(aggregate_space) && is.null(unit)) {
+    stop("No 'unit' argument provided")
   }
 
   # Check that 'aggregate_space_fun is one of the following functions
@@ -163,7 +145,7 @@ plot_seasonality <- function(
           "median"
         )
   ) {
-    stop("aggregate_space_fun can be 'sum', 'mean' 'median'")
+    stop("aggregate_space_fun can be 'sum', 'mean', or 'median'")
   } else if (!missing(aggregate_space_fun) && type != "cov") {
     warning(paste0(
       "'aggregate_space_fun' for case counts and incidence rates ",
@@ -172,15 +154,16 @@ plot_seasonality <- function(
   }
 
   # Check that 'aggregate_time' is valid if specified
-  if (
-    !is.null(aggregate_time) &&
-      !(aggregate_time %in%
-        c(
-          "week",
-          "month"
-        ))
-  ) {
-    stop("'aggregate_time' can be 'week' or 'month'")
+  if (is.null(aggregate_time)) {
+    aggregate_time <- get_time_interval(data = data, time = time, unit = unit)
+    if (!(aggregate_time %in% c("week", "month"))) {
+      stop(
+        "The data is not 'weekly' or 'monthly'. ",
+        "Please specify 'aggregate_time'."
+      )
+    }
+  } else if (!(aggregate_time %in% c("week", "month"))) {
+    stop("'aggregate_time' must be 'week' or 'month'.")
   }
 
   # Check that 'aggregate_time_fun is one of the following functions
@@ -194,7 +177,7 @@ plot_seasonality <- function(
           "median"
         )
   ) {
-    stop("aggregate_time_fun can be 'sum', 'mean', 'median'")
+    stop("aggregate_time_fun can be 'sum', 'mean', or 'median'")
   } else if (!missing(aggregate_time_fun) && type != "cov") {
     warning(paste0(
       "'aggregate_time_fun' for case counts and incidence rates ",
@@ -207,65 +190,24 @@ plot_seasonality <- function(
     .check_na(time, data, error = TRUE)
   }
 
-  # Check for missing values in 'area' if specified
-  if (!is.null(area)) {
-    .check_na(area, data, error = TRUE)
+  # Check for missing values in 'unit' if specified
+  if (!is.null(unit)) {
+    .check_na(unit, data, error = TRUE)
   }
 
   # Check requirements and missings for 'pop' if specified
-  if (type == "inc") {
-    if (!is.null(pop)) {
-      if (is.null(data[[pop]])) {
-        stop("No column of the data matches the 'pop' argument")
-      } else {
-        .check_na(pop, data)
-      }
-    } else {
-      stop("'pop' required if type = 'inc'")
-    }
-    # Just fill for cov and counts since it is not used
-  } else if (type %in% c("cov", "counts") && is.null(pop)) {
-    pop <- "pop"
-    data$pop <- rep(NA, length(data[[var]]))
-  }
+  resolved <- .resolve_pop(data, pop, type)
+  data <- resolved$data
+  pop <- resolved$pop
 
   # Check that the transform is valid
-  val_trans <- c(
-    "log10p1",
-    "asn",
-    "atanh",
-    "boxcox",
-    "date",
-    "exp",
-    "hms",
-    "identity",
-    "log",
-    "log10",
-    "log1p",
-    "log2",
-    "logit",
-    "modulus",
-    "probability",
-    "probit",
-    "pseudo_log",
-    "reciprocal",
-    "reverse",
-    "sqrt",
-    "time"
-  )
-  if (!transform %in% val_trans) {
-    stop("Invalid transform.")
-  } else if (transform == "log10p1" && type == "cov") {
-    stop(
-      "Transform log10p1 is only available for case counts and incidence rates."
-    )
-  }
+  .check_transform(transform, type)
 
   # Check for duplicated dates and consecutive time points
-  if (is.null(area)) {
-    .check_consecutive(data, time)
+  if (is.null(unit)) {
+    check_consecutive(data, time)
   } else {
-    .check_consecutive(data, time, area)
+    check_consecutive(data, time, unit)
   }
 
   # Aggregate covariates ----
@@ -275,7 +217,7 @@ plot_seasonality <- function(
       data,
       var = var,
       time = time,
-      area = area,
+      unit = unit,
       aggregate_time = aggregate_time,
       aggregate_space = aggregate_space,
       aggregate_time_fun = aggregate_time_fun,
@@ -292,7 +234,7 @@ plot_seasonality <- function(
       cases = var,
       pop = pop,
       time = time,
-      area = area,
+      unit = unit,
       aggregate_time = aggregate_time,
       aggregate_space = aggregate_space,
       pt = pt
@@ -327,16 +269,16 @@ plot_seasonality <- function(
       if (type == "cov") {
         ylab <- var
       } else if (type == "counts") {
-        ylab = "Case counts"
+        ylab <- "Case counts"
       } else if (type == "inc") {
-        if (is.null(aggregate_time) && !is.null(area)) {
-          time_interval <- .get_time_interval(
+        if (is.null(aggregate_time) && !is.null(unit)) {
+          time_interval <- get_time_interval(
             data = data,
             time = "time",
-            area = "area"
+            unit = "unit"
           )
-        } else if (is.null(aggregate_time) && is.null(area)) {
-          time_interval <- .get_time_interval(data = data, time = "time")
+        } else if (is.null(aggregate_time) && is.null(unit)) {
+          time_interval <- get_time_interval(data = data, time = "time")
         } else {
           time_interval <- aggregate_time
         }
@@ -367,9 +309,9 @@ plot_seasonality <- function(
   if (transform == "log10p1") {
     out <- out +
       ggplot2::scale_y_continuous(
-        transform = .log10p1_trans,
-        breaks = .log10_breaks_like(data$plot_var),
-        labels = .log10_breaks_like(data$plot_var)
+        transform = log10p1_trans,
+        breaks = log10p1_breaks_like(data$plot_var),
+        labels = log10p1_breaks_like(data$plot_var)
       )
   } else {
     out <- out + ggplot2::scale_y_continuous(transform = transform)
@@ -391,7 +333,6 @@ plot_seasonality <- function(
     ggplot2::ylab(ylab) +
     ggplot2::xlab(xlab) +
     ggplot2::theme(
-      plot.title = ggplot2::element_text(hjust = 0.5),
       axis.text.x = ggplot2::element_text(
         angle = 90,
         hjust = 1,
@@ -406,11 +347,11 @@ plot_seasonality <- function(
     out <- out + ggplot2::ggtitle(title)
   }
 
-  # Split the plot into multiple facets for each area
-  if (length(unique(data[["area"]])) != 1 && free_y_scale == TRUE) {
-    out <- out + ggplot2::facet_wrap(~area, scales = "free_y")
-  } else if (length(unique(data[["area"]])) != 1) {
-    out <- out + ggplot2::facet_wrap(~area)
+  # Split the plot into multiple facets for each unit
+  if (length(unique(data[["unit"]])) != 1 && free_y_scale == TRUE) {
+    out <- out + ggplot2::facet_wrap(~unit, scales = "free_y")
+  } else if (length(unique(data[["unit"]])) != 1) {
+    out <- out + ggplot2::facet_wrap(~unit)
   }
 
   # X-axis label (Months or Weeks)

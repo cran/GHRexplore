@@ -12,16 +12,15 @@ plot_correlation(
   plot_type = c("circle", "number"),
   scale = 1,
   title = NULL,
-  palette = "IDE1",
-  print = FALSE
+  palette = "IDE1"
 )
 }
 \arguments{
 \item{data}{Data frame containing equally spaced (daily, weekly, monthly)
 covariate or disease case observations for one or multiple locations.}
 
-\item{var}{Character vector containing variables in \code{data} to include in the
-correlation matrix.}
+\item{var}{Character vector containing at least two, non-duplicated
+variables in \code{data} to include in the correlation matrix.}
 
 \item{var_label}{Optional character vector of the same length as \code{var}
 containing custom names for the variables.}
@@ -34,14 +33,12 @@ use in the lower triangular and diagonal (1st element) and the upper
 triangular (2nd element). Options include "circle", "number" and "raster".}
 
 \item{scale}{Circle and number size multiplier, e.g. 1.1 increases
-the size a 10\% while 0.9 decreases it a 10\%.}
+the size by 10\% while 0.9 decreases it by 10\%.}
 
 \item{title}{Optional title of the plot.}
 
 \item{palette}{GHR, RColorBrewer or colorspace palette. Use "-" before
 the palette name (e.g., "-Reds") to reverse it.}
-
-\item{print}{Logical. If TRUE, print the correlation matrix.}
 }
 \value{
 A plot of the correlation matrix.
@@ -54,29 +51,58 @@ Plots a correlation matrix of a series of variables.
 data("dengue_MS")
 
 # Pearson correlation plot
-plot_correlation(dengue_MS,
-                 method = "pearson",
-                 var = c("dengue_cases","pop_density",
-                         "tmax", "tmin", "pdsi", "urban",
-                         "water_network", "water_shortage"),
-                 var_label = c("dengue cases","pop. density",
-                               "max temp", "min temp",
-                               "drought index", "urbanization",
-                               "water network", "water shortage"),
-                 title = "Correlation matrix")
+plot_correlation(
+  dengue_MS,
+  method = "pearson",
+  var = c(
+    "dengue_cases",
+    "pop_density",
+    "tmax",
+    "tmin",
+    "pdsi",
+    "urban",
+    "water_network",
+    "water_shortage"
+  ),
+  var_label = c(
+    "dengue cases",
+    "pop. density",
+    "max temp",
+    "min temp",
+    "drought index",
+    "urbanization",
+    "water network",
+    "water shortage"
+  ),
+  title = "Correlation matrix"
+)
 
-# Print spearman correlation plot of type 'raster' and 'number'
-# with another palette
-plot_correlation(dengue_MS,
-                 method = "spearman",
-                 var = c("dengue_cases","pop_density",
-                         "tmax", "tmin", "pdsi", "urban",
-                         "water_network", "water_shortage"),
-                 var_label = c("dengue cases","pop. density",
-                               "max temp", "min temp",
-                               "drought index", "urbanization",
-                               "water network", "water shortage"),
-                 plot_type = c("raster", "number"),
-                 palette = "-Blue-Red 3")
+# Spearman correlation plot of type 'raster' and 'number'
+plot_correlation(
+  dengue_MS,
+  method = "spearman",
+  var = c(
+    "dengue_cases",
+    "pop_density",
+    "tmax",
+    "tmin",
+    "pdsi",
+    "urban",
+    "water_network",
+    "water_shortage"
+  ),
+  var_label = c(
+    "dengue cases",
+    "pop. density",
+    "max temp",
+    "min temp",
+    "drought index",
+    "urbanization",
+    "water network",
+    "water shortage"
+  ),
+  plot_type = c("raster", "number"),
+  palette = "-Blue-Red 3"
+)
 
 }

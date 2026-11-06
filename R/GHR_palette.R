@@ -3,14 +3,13 @@
 #' @description Generates color palettes including custom, ColorBrewer and
 #' colorspace palettes.
 #'
-#' @param palette Name of the GHR, RcolorBrewer or colorspace palette. Use "-"
+#' @param palette Name of the GHR, RColorBrewer or colorspace palette. Use "-"
 #' before the palette name (e.g., "-Reds") to reverse it. A vector of custom
 #' colors is also possible.
 #' @param ncols Number of colors to sample.
 #'
 #' @return
-#' GHR_palette() returns the function that generates the color palette and the
-#' attribute 'na_color'.\cr
+#' GHR_palette() returns the function that generates the color palette.\cr
 #' GHR_palettes() returns a plot with the custom GHR palettes.
 #'
 #' @details See all available options by running `GHR_palettes()`,
@@ -22,6 +21,9 @@
 #' @export
 
 GHR_palette <- function(palette, ncols = 30) {
+  # Base NULL colorbar
+  colorbar <- NULL
+
   # Palette is a single string
   if (length(palette) == 1) {
     # Check palette rev
@@ -48,22 +50,18 @@ GHR_palette <- function(palette, ncols = 30) {
         ),
         revert
       )
-      attr(colorbar, "na_color") <- "grey50"
     } else if (palette == "Purp") {
       colorbar <- .interp_palette(
         c("grey95", "#d4cbf5", "#b98afb", "#534687", "#291f52"),
         revert
       )
-      attr(colorbar, "na_color") <- "grey50"
     } else if (palette == "Green") {
       colorbar <- .interp_palette(
         c("grey95", "#92e8d0", "#168c81", "#15634d", "#0b4232"),
         revert
       )
-      attr(colorbar, "na_color") <- "grey50"
     } else if (palette == "BlYlRd") {
       colorbar <- .interp_palette(c("#328ca1", "#F6EDBD", "#e3949e"), revert)
-      attr(colorbar, "na_color") <- "grey50"
 
       # Project palettes (qualitative)
     } else if (palette == "IDE2") {
@@ -81,7 +79,6 @@ GHR_palette <- function(palette, ncols = 30) {
       )
       colorbar <- colorbar[seq_len(min(ncols, length(colorbar)))]
       colorbar <- .interp_palette(colorbar, revert)
-      attr(colorbar, "na_color") <- "grey50"
     } else if (palette == "Colorblind") {
       colorbar <- c(
         "#E69F00",
@@ -96,7 +93,6 @@ GHR_palette <- function(palette, ncols = 30) {
       )
       colorbar <- colorbar[seq_len(min(ncols, length(colorbar)))]
       colorbar <- .interp_palette(colorbar, revert)
-      attr(colorbar, "na_color") <- "grey50"
 
       # RColorBrewer and colorspace palettes
     } else {
@@ -119,59 +115,64 @@ GHR_palette <- function(palette, ncols = 30) {
       # Colorspace: Different functions for different palette types. Returns an
       # error if it doesn't exist. Partial string matching of palette so need to
       # check in advance
-      valid <- row.names(colorspace::hcl_palettes(plot = FALSE))
-      if (palette %in% valid) {
-        # Qualitative
-        if (is.null(colorbar)) {
-          tryCatch(
-            {
-              colorbar <-
-                .interp_palette(
-                  colorspace::qualitative_hcl(ncols, palette = palette),
-                  revert
-                )
-            },
-            error = function(e) {
-              NULL
-            }
-          )
-        }
-        # Sequential
-        if (is.null(colorbar)) {
-          tryCatch(
-            {
-              colorbar <-
-                .interp_palette(
-                  colorspace::sequential_hcl(ncols, palette = palette),
-                  revert
-                )
-            },
-            error = function(e) {
-              NULL
-            }
-          )
-        }
-        # Diverging
-        if (is.null(colorbar)) {
-          tryCatch(
-            {
-              colorbar <-
-                .interp_palette(
-                  colorspace::diverging_hcl(ncols, palette = palette),
-                  revert
-                )
-            },
-            error = function(e) {
-              NULL
-            }
-          )
+      if (is.null(colorbar)) {
+        valid <- row.names(colorspace::hcl_palettes(plot = FALSE))
+        if (palette %in% valid) {
+          # Qualitative
+          if (is.null(colorbar)) {
+            tryCatch(
+              {
+                colorbar <-
+                  .interp_palette(
+                    colorspace::qualitative_hcl(ncols, palette = palette),
+                    revert
+                  )
+              },
+              error = function(e) {
+                NULL
+              }
+            )
+          }
+          # Sequential
+          if (is.null(colorbar)) {
+            tryCatch(
+              {
+                colorbar <-
+                  .interp_palette(
+                    colorspace::sequential_hcl(ncols, palette = palette),
+                    revert
+                  )
+              },
+              error = function(e) {
+                NULL
+              }
+            )
+          }
+          # Diverging
+          if (is.null(colorbar)) {
+            tryCatch(
+              {
+                colorbar <-
+                  .interp_palette(
+                    colorspace::diverging_hcl(ncols, palette = palette),
+                    revert
+                  )
+              },
+              error = function(e) {
+                NULL
+              }
+            )
+          }
         }
       }
 
       # R and hex colors
       if (
         is.null(colorbar) &&
-          all(class(try(col2rgb(palette), silent = TRUE)) != "try-error")
+          all(
+            class(try(grDevices::col2rgb(palette), silent = TRUE)) !=
+              "try-error"
+          )
       ) {
         colorbar <- .interp_palette(palette, revert)
       }
@@ -181,7 +182,9 @@ GHR_palette <- function(palette, ncols = 30) {
   # Palette is vector of colors
   if (length(palette) > 1) {
     # R and hex colors
-    if (all(class(try(col2rgb(palette), silent = TRUE)) != "try-error")) {
+    if (
+      all(class(try(grDevices::col2rgb(palette), silent = TRUE)) != "try-error")
+    ) {
       colorbar <- .interp_palette(palette, rev = FALSE)
     }
   }
@@ -224,8 +227,7 @@ GHR_palettes <- function() {
       ) +
       ggplot2::scale_fill_manual(values = colors) +
       ggplot2::ggtitle(palette) +
-      ggplot2::theme_void() +
-      theme(plot.title = element_text(hjust = 0.5))
+      ggplot2::theme_void()
   }
 
   # GHR palettes

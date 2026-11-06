@@ -6,8 +6,8 @@
 #' in a grid.
 #'
 #' @param plot_function Indicates which of the plot types to use.
-#' Options are: 'plot_timeseries', 'plot_heatmap', 'plot_seasonality',
-#' and 'plot_map'.
+#' Options are: [plot_timeseries], [plot_heatmap], [plot_seasonality],
+#' and [plot_map].
 #' @param data Data frame containing equally spaced (daily, weekly, monthly)
 #' covariate or disease case observations for one or multiple locations.
 #' @param var Character vector with the name of the variables to be plotted.
@@ -27,35 +27,21 @@
 #' data("dengue_MS")
 #' data("map_MS")
 #'
-# Comparing time series plots
+#' # Comparing time series plots
 #' plot_compare(
 #'   plot_function = plot_timeseries,
 #'   data = dengue_MS,
-#'   var = c("dengue_cases",  "pdsi"),
+#'   var = c("dengue_cases", "pdsi"),
 #'   type = c("inc", "cov"),
 #'   pop = "population",
 #'   time = "date",
-#'   area = "micro_code",
+#'   unit = "micro_code",
 #'   var_label = c("Dengue inc", "PDSI"),
 #'   combine_legend = TRUE,
 #'   ncol_legend = 1,
 #'   ncol = 1,
-#'   align = "h")
-#'
-#' # Comparing seasonality plots
-#' plot_compare(
-#'   plot_function = plot_seasonality,
-#'   data = dengue_MS,
-#'   var = c("dengue_cases", "dengue_cases", "pdsi"),
-#'   type = c("counts", "inc", "cov"),
-#'   pop = "population",
-#'   time = "date",
-#'   area = "micro_code",
-#'   aggregate_space = "region_code",
-#'   pt = 100,
-#'   var_label = c("Dengue Cases", "Dengue inc", "Min Temp"),
-#'   ncol_legend = 1,
-#'   combine_legend = TRUE)
+#'   align = "h"
+#' )
 #'
 #' # Comparing heatmaps plots
 #' plot_compare(
@@ -65,11 +51,12 @@
 #'   type = c("inc", "cov"),
 #'   pop = "population",
 #'   time = "date",
-#'   area = "micro_code",
+#'   unit = "micro_code",
 #'   var_label = c("Dengue Cases", "Min Temp"),
 #'   palette = c("Reds", "Blues"),
 #'   ncol_legend = 1,
-#'   combine_xaxis = TRUE)
+#'   combine_xaxis = TRUE
+#' )
 #'
 #' # Comparing map plots
 #' plot_compare(
@@ -79,14 +66,15 @@
 #'   type = c("inc", "cov"),
 #'   pop = "population",
 #'   time = "date",
-#'   area = "micro_code",
-#'   var_label= c("Dengue Incidence", "Max Temperature"),
+#'   unit = "micro_code",
+#'   var_label = c("Dengue Incidence", "Max Temperature"),
 #'   palette = c("Reds", "Blues"),
 #'   map = map_MS,
-#'   map_area = "code",
+#'   map_unit = "code",
 #'   aggregate_time = "all",
 #'   ncol_legend = 1,
-#'   combine_xaxis =TRUE)
+#'   combine_xaxis = TRUE
+#' )
 
 plot_compare <- function(plot_function, data, var, type, ...) {
   # Capture all arguments as a named list
@@ -103,7 +91,6 @@ plot_compare <- function(plot_function, data, var, type, ...) {
     "plot_timeseries",
     "plot_heatmap",
     "plot_seasonality",
-    "plot_bivariate",
     "plot_map"
   )
 
@@ -126,20 +113,10 @@ plot_compare <- function(plot_function, data, var, type, ...) {
   }
 
   # Ensure var is properly formatted
-  if (identical(plot_function, plot_bivariate)) {
-    # If using bivariate plot, var must be a list of character vectors
-    if (!is.list(var) || !all(sapply(var, is.character))) {
-      stop("'var' must be a list of character vectors for plot_bivariate.")
-    }
-    # Ensure all variables exist in data
-    all_vars <- unique(unlist(var))
-  } else {
-    # For other plots, var must be a character vector
-    if (!is.character(var)) {
-      stop("'var' must be a character vector.")
-    }
-    all_vars <- var
+  if (!is.character(var)) {
+    stop("'var' must be a character vector.")
   }
+  all_vars <- var
 
   # Ensure variables exist in data
   if (!all(all_vars %in% names(data))) {
@@ -183,7 +160,10 @@ plot_compare <- function(plot_function, data, var, type, ...) {
   plot_multiple_args_list <- all_args[!names(all_args) %in% plot_combine_args]
 
   # Extract combine_legend safely (set default FALSE if missing)
-  combine_legend <- plot_combine_args_list$combine_legend %||% FALSE
+  combine_legend <- plot_combine_args_list$combine_legend
+  if (is.null(combine_legend)) {
+    combine_legend <- FALSE
+  }
 
   # Prevent combining legends when using plot_heatmap or plot_map
   if (
@@ -194,8 +174,11 @@ plot_compare <- function(plot_function, data, var, type, ...) {
     stop("Legends of heatmap or map plots cannot be combined.")
   }
 
-  # Extract combine_legend safely (set default FALSE if missing)
-  palette <- plot_multiple_args_list$palette %||% FALSE
+  # Extract palette safely (set default FALSE if missing)
+  palette <- plot_multiple_args_list$palette
+  if (is.null(palette)) {
+    palette <- FALSE
+  }
 
   # Prevent combining legends when using plot_heatmap
   if (combine_legend == TRUE && length(palette) > 1) {

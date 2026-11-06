@@ -11,7 +11,7 @@ plot_timeseries(
   type = "cov",
   pop = NULL,
   pt = 1e+05,
-  area = NULL,
+  unit = NULL,
   aggregate_space = NULL,
   aggregate_time = NULL,
   aggregate_space_fun = "mean",
@@ -25,7 +25,8 @@ plot_timeseries(
   ylab = NULL,
   xlab = NULL,
   free_y_scale = FALSE,
-  palette = NULL
+  palette = NULL,
+  area = NULL
 )
 }
 \arguments{
@@ -49,11 +50,11 @@ needed if \code{type='inc'}.}
 \item{pt}{Numerical only used for \code{type='inc'}. It represents the scale
 of the person-time (default 100,000) for incidence rates.}
 
-\item{area}{Name of variable that identifies the different locations
-(e.g., areal units) for which a time series is available.}
+\item{unit}{Name of the variable that identifies the different units for
+which a time series is available, typically a spatial unit.}
 
 \item{aggregate_space}{Name of variable used to define spatial
-aggregation groups.}
+aggregation groups that contain the different units.}
 
 \item{aggregate_time}{Temporal scale used to perform
 temporal aggregation. Options are: "week" (ISO 8601), "month", "year".}
@@ -69,7 +70,7 @@ in the aggregation over time for \code{type="cov"}. Options are "mean" (default)
 \item{facet}{If TRUE a separate time series for each space unit is plotted in
 different facets.}
 
-\item{highlight}{ID of the \code{area} to be highlighted. Using this option will
+\item{highlight}{ID of the \code{unit} to be highlighted. Using this option will
 only color the selected spatial unit and set all the rest to grey.}
 
 \item{transform}{Character, defaults to "identity" (i.e., no transformation).
@@ -96,9 +97,11 @@ y_axis when facets are used.}
 \item{palette}{GHR, RColorBrewer or colorspace palette (e.g. "Purp").
 Single R colors in \code{colors()} or hex codes can be used for single time series
 or facets. Use "-" before the palette name (e.g., "-Reds") to reverse it.
-Defaults to a dark green when \code{area} is NULL, when \code{facet} is TRUE or when
+Defaults to a dark green when \code{unit} is NULL, when \code{facet} is TRUE or when
 \code{highlight} is used (i.e. single time series), otherwise defaults to the
 "IDE2" palette.}
+
+\item{area}{Deprecated, use \code{unit} instead.}
 }
 \value{
 A ggplot2 time series plot.
@@ -111,56 +114,66 @@ rates.
 # Load data
 data("dengue_MS")
 
-# Plotting a covariate, all areas in a single graph
-plot_timeseries(dengue_MS,
-                var = "tmin",
-                time = "date",
-                type = "cov",
-                area = "micro_code",
-                title = "Minimun Temperature")
+# Plotting a covariate, all units in a single graph
+plot_timeseries(
+  dengue_MS,
+  var = "tmin",
+  time = "date",
+  type = "cov",
+  unit = "micro_code",
+  title = "Minimun Temperature"
+)
 
 # Plotting a covariate with space aggregation and different facets
-plot_timeseries(dengue_MS,
-                var = "tmin",
-                time = "date",
-                type = "cov",
-                area = "micro_code",
-                aggregate_space = "meso_code",
-                aggregate_space_fun = "mean",
-                facet = TRUE,
-                var_label= "Minimum Temperature",
-                palette = "violetred")
+plot_timeseries(
+  dengue_MS,
+  var = "tmin",
+  time = "date",
+  type = "cov",
+  unit = "micro_code",
+  aggregate_space = "meso_code",
+  aggregate_space_fun = "mean",
+  facet = TRUE,
+  var_label = "Minimum Temperature",
+  palette = "violetred"
+)
 
-# Plotting counts, highlight a single area
-plot_timeseries(dengue_MS,
-                var = "dengue_cases",
-                time = "date",
-                type = "counts",
-                pop = "population",
-                area = "micro_code",
-                title= "Dengue cases",
-                highlight = "50001")
+# Plotting counts, highlight a single unit
+plot_timeseries(
+  dengue_MS,
+  var = "dengue_cases",
+  time = "date",
+  type = "counts",
+  pop = "population",
+  unit = "micro_code",
+  title = "Dengue cases",
+  highlight = "50001"
+)
 
 # Plot disease counts (log scale) with temporal and spatial aggregation
-plot_timeseries(dengue_MS,
-                var = "dengue_cases",
-                time = "date",
-                type = "counts",
-                area = "micro_code",
-                aggregate_space = "meso_code",
-                aggregate_time = "year",
-                title = "Yearly Cases",
-                transform = "log10")
+plot_timeseries(
+  dengue_MS,
+  var = "dengue_cases",
+  time = "date",
+  type = "counts",
+  unit = "micro_code",
+  aggregate_space = "meso_code",
+  aggregate_time = "year",
+  title = "Yearly Cases",
+  transform = "log10"
+)
 
-# Plot incidence for 1,000 people with a Brewer palette and log y axis
-plot_timeseries(dengue_MS,
-                var = "dengue_cases",
-                time = "date",
-                type = "inc",
-                pop = "population",
-                area = "micro_code",
-                pt = 1000,
-                transform = "log10p1")
+# Plot incidence for 1,000 people and log y axis
+plot_timeseries(
+  dengue_MS,
+  var = "dengue_cases",
+  time = "date",
+  type = "inc",
+  pop = "population",
+  unit = "micro_code",
+  pt = 1000,
+  transform = "log10p1"
+)
 }
 \seealso{
 \link{plot_timeseries2} for dual-axis time series plots.

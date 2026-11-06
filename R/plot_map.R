@@ -1,8 +1,6 @@
 #' Choropleth map
 #'
 #' @import ggplot2
-#' @import dplyr
-#' @import grDevices
 #'
 #' @description Plots a choropleth map of covariates, case counts, or incidence
 #' rates.
@@ -14,22 +12,21 @@
 #' of the data frame. Its values must be in date format ("yyyy-mm-dd")
 #' representing the day of observation for daily data, the first day of the
 #' week for weekly, or the first day of the month for monthly observations.
+#' @param unit Name of the variable that identifies the different units for
+#' which a time series is available, typically a spatial unit.
+#' @param map `sf` object corresponding to the spatial unit
+#' specified in 'unit'.
 #' @param type Character that specifies the type of variable in `var`.
 #' Possible values include 'cov' (covariate, default), 'counts' (case counts),
 #' and 'inc' (case incidence). If `type='inc'`, `pop` is required.
 #' @param pop Character identifying the variable name for population. Only
 #' needed if `type='inc'`.
 #' @param pt Scale of the person-time (default 100,000) for incidence rates.
-#' @param area Name of variable that identifies the different locations
-#' (e.g., areal units) for which a time series is available.
-#' @param map Name of the sf object corresponding to the spatial unit
-#' specified in 'area'.
-#' @param map_area Name of the variable that identifies the different locations
-#' (e.g., areal units) in the map object. If not specified, it assumes the same
-#' name as in `area`.
+#' @param map_unit Name of the variable that identifies the different units
+#' in the map object. If not specified, it assumes the same name as in
+#' `unit`.
 #' @param aggregate_time Temporal scale for visualization and aggregation.
 #' Options include "all" (across all time points) and "year" (default).
-#' @param by_year Deprecated. Use 'aggregate_time' instead.
 #' @param aggregate_time_fun Character indicating the function to be used
 #' in the aggregation over time for `type="cov"`. Options are "mean" (default),
 #' "median", "sum". For case counts and incidence, "sum" is always applied.
@@ -47,15 +44,22 @@
 #' @param centering Numerical or "median", defaults to NULL. If set,
 #' it centers the palette on that value.
 #' @param bins Number of bins for categorization of numerical variables.
-#' Defaults to NULL (no binning).
+#' Defaults to NULL (no binning). Can't be used if using `centering` or
+#' `transform`.
 #' @param bins_method Method to compute the bins, only used when `bins`
 #' is not NULL.  Possible values are "quantile" (default) and "equal".
 #' @param bins_label Optional labels for the bins. They must have the
 #' same length as the number of bins. Defaults to NULL (default interval
 #' labels).
+#' @param coordgrid Boolean indicating whether the coordinate grid should be
+#' included in the visualization. Defaults to FALSE.
 #' @param ... Additional arguments to be passed to `geom_sf`. Possible values
 #' include `colour` (e.g., `colour="black"`), linewidth (e.g., `linewidth=0.1`),
 #' linetype (e.g., `linetype=2`), and alpha (e.g., `alpha=0.8`).
+#' @param area Deprecated, use `unit` instead.
+#' @param map_area Deprecated, use `map_unit` instead.
+#' @param by_year Defunct. Use 'aggregate_time' instead.
+#'
 #' @return A ggplot2 choropleth map.
 #' @export
 #'
@@ -67,65 +71,72 @@
 #' data("map_MS")
 #'
 #' # Temporal average of a covariate
-#' plot_map(data = dengue_MS,
-#'          var = "tmin",
-#'          time = "date",
-#'          type = "cov",
-#'          area = "micro_code",
-#'          map = map_MS,
-#'          map_area = "code",
-#'          aggregate_time = "all",
-#'          aggregate_time_fun = "mean",
-#'          palette ="Reds",
-#'          var_label= "Min Temp.")
+#' plot_map(
+#'   data = dengue_MS,
+#'   var = "tmin",
+#'   time = "date",
+#'   type = "cov",
+#'   unit = "micro_code",
+#'   map = map_MS,
+#'   map_unit = "code",
+#'   aggregate_time = "all",
+#'   aggregate_time_fun = "mean",
+#'   palette = "Reds",
+#'   var_label = "Min Temp."
+#' )
 #'
 #' # Categorical covariate
-#' plot_map(data = dengue_MS,
-#'          var = "biome_name",
-#'          time = "date",
-#'          area = "micro_code",
-#'          aggregate_time = "all",
-#'          map = map_MS,
-#'          map_area = "code",
-#'          palette ="Viridis",
-#'          var_label= "Biome")
+#' plot_map(
+#'   data = dengue_MS,
+#'   var = "biome_name",
+#'   time = "date",
+#'   unit = "micro_code",
+#'   aggregate_time = "all",
+#'   map = map_MS,
+#'   map_unit = "code",
+#'   palette = "Viridis",
+#'   var_label = "Biome"
+#' )
 #'
 #' # Case counts by year (log)
 #' dengue_MS |>
-#'   plot_map(var = "dengue_cases",
-#'            time = "date",
-#'            type = "counts",
-#'            area = "micro_code",
-#'            pop = "population",
-#'            map = map_MS,
-#'            map_area = "code",
-#'            palette = "Reds",
-#'            transform = "log10p1")
+#'   plot_map(
+#'     var = "dengue_cases",
+#'     time = "date",
+#'     type = "counts",
+#'     unit = "micro_code",
+#'     pop = "population",
+#'     map = map_MS,
+#'     map_unit = "code",
+#'     palette = "Reds",
+#'     transform = "log10p1"
+#'   )
 #'
 #' # Case incidence by year, binned
-#' plot_map(dengue_MS,
-#'          var = "dengue_cases",
-#'          type = "inc",
-#'          time = "date",
-#'          area = "micro_code",
-#'          pop = "population",
-#'          pt = 1000,
-#'          map = map_MS,
-#'          map_area = "code",
-#'          bins = 5,
-#'          palette = "Viridis")
+#' plot_map(
+#'   dengue_MS,
+#'   var = "dengue_cases",
+#'   type = "inc",
+#'   time = "date",
+#'   unit = "micro_code",
+#'   pop = "population",
+#'   pt = 1000,
+#'   map = map_MS,
+#'   map_unit = "code",
+#'   bins = 5,
+#'   palette = "Viridis"
+#' )
 
 plot_map <- function(
   data,
   var,
   time,
+  unit = NULL,
+  map,
   type = "cov",
   pop = NULL,
   pt = 100000,
-  area = NULL,
-  map = NULL,
-  map_area = NULL,
-  by_year = NULL,
+  map_unit = NULL,
   aggregate_time = "year",
   aggregate_time_fun = "mean",
   transform = "identity",
@@ -136,51 +147,47 @@ plot_map <- function(
   bins = NULL,
   bins_method = "quantile",
   bins_label = NULL,
-  ...
+  coordgrid = FALSE,
+  ...,
+  area = NULL,
+  map_area = NULL,
+  by_year = NULL
 ) {
   # Data checks ----
 
   # Deprecated arguments
-  if (!missing(by_year)) {
+  if (!is.null(by_year)) {
     stop(paste0(
       "The argument 'by_year' has been deprecated. Please use ",
       "'aggregate_time' instead."
     ))
   }
 
-  # Check data exists and is a data.frame
-  if (missing(data)) {
-    stop("Error: Missing required argument 'data'")
-  } else if (!is.data.frame(data)) {
-    stop("'data' should be a data.frame")
+  # Check data, var, time, and type ('var' may be numeric, factor, or
+  # character here since categorical covariates are allowed)
+  .validate_core_inputs(data, var, time, type, var_numeric = FALSE)
+
+  # Soft-deprecate 'area'/'map_area' in favor of 'unit'/'map_unit'
+  unit <- .deprecate_arg(unit, area, "unit", "area")
+  map_unit <- .deprecate_arg(map_unit, map_area, "map_unit", "map_area")
+  if (is.null(unit)) {
+    stop("Error: Missing required argument 'unit'")
   }
 
-  # Check if 'var' exists in data
-  if (missing(var)) {
-    stop("Error: Missing required argument 'var'")
-  } else if (!is.null(var) && is.null(data[[var]])) {
-    stop("No column of the data matches the 'var' argument")
-  } else {
-    .check_na(var, data)
+  # Check if 'unit' exists in data
+  if (!is.null(unit) && is.null(data[[unit]])) {
+    stop("No column of the data matches the 'unit' argument")
   }
 
-  # Check time exists, is in the data.frame and is in date format
-  if (missing(time)) {
-    stop("Error: Missing required argument 'time'")
-  } else if (is.null(data[[time]])) {
-    stop("'time' not found in the data")
-  } else if (any(is.na(.ymd_strict(data[[time]])))) {
-    stop("'Date' should be in 'yyyy-mm-dd' format")
+  # Check map object and that map_unit is available
+  if (!inherits(map, what = "sf")) {
+    stop("The argument 'map' must be of class sf.")
   }
-
-  # Check that 'type' is valid
-  if (!type %in% c("cov", "counts", "inc")) {
-    stop("type must be either 'cov', 'counts' or 'inc'")
+  if (is.null(map_unit)) {
+    map_unit <- unit
   }
-
-  # Check if 'area' exists in data
-  if (!is.null(area) && is.null(data[[area]])) {
-    stop("No column of the data matches the 'area' argument")
+  if (is.null(map[[map_unit]])) {
+    stop("The specified 'map_unit' variable cannot be found in 'map'.")
   }
 
   # Check that 'aggregate_time is 'all' or 'year'
@@ -211,17 +218,24 @@ plot_map <- function(
     .check_na(time, data, error = TRUE)
   }
 
-  # Check for missing values in 'area' if specified
-  if (!is.null(area)) {
-    .check_na(area, data, error = TRUE)
+  # Check for missing values in 'unit' if specified
+  if (!is.null(unit)) {
+    .check_na(unit, data, error = TRUE)
   }
 
-  # Check data exists and is a data.frame
-  if (missing(map)) {
-    stop("Missing required argument 'map'")
+  # map_unit NULL, assume unit
+  if (is.null(map_unit)) {
+    map_unit <- unit
   }
-  if (is.null(map_area)) {
-    map_area <- area
+
+  # Centering can only be applied with identiy transform
+  if (!is.null(centering) && transform != "identity") {
+    stop("Centering is only possible if transform is set to 'identity'.")
+  }
+
+  # Bins and centering/transform are not supported
+  if (!is.null(bins) && (!is.null(centering) || transform != "identity")) {
+    stop("'bins' is not compatible with 'centering' or 'transform'.")
   }
 
   # Check bins
@@ -236,66 +250,29 @@ plot_map <- function(
   }
 
   # Check requirements and missings for 'pop' if specified
-  if (type == "inc") {
-    if (!is.null(pop)) {
-      if (is.null(data[[pop]])) {
-        stop("No column of the data matches the 'pop' argument")
-      } else {
-        .check_na(pop, data)
-      }
-    } else {
-      stop("'pop' required if type = 'inc'")
-    }
-    # Just fill for cov and counts since it is not used
-  } else if (type %in% c("cov", "counts") && is.null(pop)) {
-    pop <- "pop"
-    data$pop <- rep(NA, length(data[[var]]))
-  }
+  resolved <- .resolve_pop(data, pop, type)
+  data <- resolved$data
+  pop <- resolved$pop
 
   # Check that the transform is valid
-  val_trans <- c(
-    "log10p1",
-    "asn",
-    "atanh",
-    "boxcox",
-    "date",
-    "exp",
-    "hms",
-    "identity",
-    "log",
-    "log10",
-    "log1p",
-    "log2",
-    "logit",
-    "modulus",
-    "probability",
-    "probit",
-    "pseudo_log",
-    "reciprocal",
-    "reverse",
-    "sqrt",
-    "time"
-  )
-  if (!transform %in% val_trans) {
-    stop("Invalid transform.")
-  } else if (transform == "log10p1" && type == "cov") {
-    stop(
-      "Transform log10p1 is only available for case counts and incidence rates."
-    )
+  .check_transform(transform, type)
+
+  # Check valid coordgrid
+  if (!is.logical(coordgrid)) {
+    stop("The argument 'coordgrid' must be a boolean.")
   }
 
   # Check for duplicated dates and consecutive time points
-  if (is.null(area)) {
-    .check_consecutive(data, time)
+  if (is.null(unit)) {
+    check_consecutive(data, time)
   } else {
-    .check_consecutive(data, time, area)
+    check_consecutive(data, time, unit)
   }
 
   # Connect data and sf ----
   # Check for mismatches in keys before merging
-  # Ensure the keys are character vectors and trim whitespace
-  map_keys <- trimws(as.character(unique(map[[map_area]])))
-  data_keys <- trimws(as.character(unique(data[[area]])))
+  map_keys <- as.character(unique(map[[map_unit]]))
+  data_keys <- as.character(unique(data[[unit]]))
 
   # Check for mismatches after normalization
   missing_in_data <- setdiff(map_keys, data_keys)
@@ -327,22 +304,36 @@ plot_map <- function(
   if (type == "cov") {
     # Check that var is numeric or a factor
     if (
-      !class(data[[var]]) %in% c("integer", "numeric", "factor", "character")
+      !inherits(data[[var]], c("integer", "numeric", "factor", "character"))
     ) {
       stop("'var' should be numeric or a factor.")
     }
 
     ## Factor ----
-    if (class(data[[var]]) %in% c("factor", "character")) {
+    if (inherits(data[[var]], c("factor", "character"))) {
+      # transform, centering and bins ignored with categorical variables
+      if (transform != "identity") {
+        warning("'transform' ignored for categorical 'var'.")
+      }
+      if (!is.null(centering)) {
+        warning("'centering' ignored for categorical 'var'.")
+      }
+      if (!is.null(bins)) {
+        warning("'bins' ignored for categorical 'var'.")
+      }
+
       data[["plot_var"]] <- as.factor(data[[var]])
       data_unique <- data
-      data_unique$area <- data[[area]]
+      data_unique$unit <- data[[unit]]
 
       # Check the covariate is time-invariant during all period
       if (aggregate_time == "all") {
         data_distinct <- data_unique |>
-          dplyr::group_by(area) |>
-          dplyr::summarise(n_unique = n_distinct(plot_var), .groups = "keep") |>
+          dplyr::group_by(unit) |>
+          dplyr::summarise(
+            n_unique = dplyr::n_distinct(plot_var),
+            .groups = "keep"
+          ) |>
           dplyr::ungroup()
 
         if (any(data_distinct$n_unique > 1)) {
@@ -353,7 +344,7 @@ plot_map <- function(
         } else {
           # Proceed if so
           data_unique <- data_unique |>
-            dplyr::group_by(area) |>
+            dplyr::group_by(unit) |>
             dplyr::filter(!duplicated(plot_var)) |>
             dplyr::ungroup()
 
@@ -361,8 +352,8 @@ plot_map <- function(
           map_data <- merge(
             map,
             data_unique,
-            by.x = map_area,
-            by.y = area,
+            by.x = map_unit,
+            by.y = unit,
             all.x = TRUE
           )
         }
@@ -371,8 +362,11 @@ plot_map <- function(
       } else if (aggregate_time == "year") {
         data_unique$year <- as.numeric(format(data[[time]], "%Y"))
         data_distinct <- data_unique |>
-          dplyr::group_by(area, .data$year) |>
-          dplyr::summarise(n_unique = n_distinct(plot_var), .groups = "keep") |>
+          dplyr::group_by(unit, .data$year) |>
+          dplyr::summarise(
+            n_unique = dplyr::n_distinct(plot_var),
+            .groups = "keep"
+          ) |>
           dplyr::ungroup()
 
         if (any(data_distinct$n_unique > 1)) {
@@ -382,7 +376,7 @@ plot_map <- function(
         } else {
           # Proceed if so
           data_unique <- data_unique |>
-            dplyr::group_by(area, .data$year) |>
+            dplyr::group_by(unit, .data$year) |>
             dplyr::filter(!duplicated(plot_var)) |>
             dplyr::ungroup()
 
@@ -394,8 +388,8 @@ plot_map <- function(
           map_data <- merge(
             map_expanded,
             data_unique,
-            by.x = c(map_area, "year"),
-            by.y = c("area", "year"),
+            by.x = c(map_unit, "year"),
+            by.y = c("unit", "year"),
             all.x = TRUE
           )
         }
@@ -408,13 +402,13 @@ plot_map <- function(
           aggregate_cov(
             var = var,
             time = time,
-            area = area,
+            unit = unit,
             aggregate_time = "year",
             aggregate_time_fun = aggregate_time_fun
           )
       } else {
         data_agg <- data |>
-          dplyr::group_by(!!rlang::sym(area)) |>
+          dplyr::group_by(!!rlang::sym(unit)) |>
           dplyr::summarise(
             var = match.fun(aggregate_time_fun)(
               !!rlang::sym(var),
@@ -443,17 +437,17 @@ plot_map <- function(
         map_data <- merge(
           map_expanded,
           data_agg,
-          by.x = c(map_area, "year"),
-          by.y = c("area", "time"),
+          by.x = c(map_unit, "year"),
+          by.y = c("unit", "time"),
           all.x = TRUE
         )
       } else {
-        # If aggregate_time == "all", just merge by area
+        # If aggregate_time == "all", just merge by unit
         map_data <- merge(
           map,
           data_agg,
-          by.x = map_area,
-          by.y = area,
+          by.x = map_unit,
+          by.y = unit,
           all.x = TRUE
         )
       }
@@ -472,30 +466,30 @@ plot_map <- function(
           cases = var,
           pop = pop,
           time = time,
-          area = area,
+          unit = unit,
           pt = pt,
           aggregate_time = "year"
         )
     } else {
-      # Aggregate cases and pop to year within each area
+      # Aggregate cases and pop to year within each unit
       data_agg <- data |>
         dplyr::select(
           time = {{ time }},
-          area = {{ area }},
+          unit = {{ unit }},
           cases = {{ var }},
           pop = {{ pop }}
         ) |>
-        dplyr::group_by(area, time) |>
+        dplyr::group_by(unit, time) |>
         dplyr::summarise(
           cases = sum(.data$cases, na.rm = TRUE),
           pop = mean(pop, na.rm = TRUE),
           .groups = "drop"
         )
 
-      # If aggregate_time=="all", just merge by area
-      # Aggregate the cases and pop across all years within each area
+      # If aggregate_time=="all", just merge by unit
+      # Aggregate the cases and pop across all years within each unit
       data_agg <- data_agg |>
-        dplyr::group_by(area) |>
+        dplyr::group_by(unit) |>
         dplyr::summarise(
           cases = sum(.data$cases, na.rm = TRUE),
           pop = mean(pop, na.rm = TRUE),
@@ -528,8 +522,8 @@ plot_map <- function(
       map_data <- merge(
         map_expanded,
         data_agg,
-        by.x = c(map_area, "year"),
-        by.y = c("area", "time"),
+        by.x = c(map_unit, "year"),
+        by.y = c("unit", "time"),
         all.x = TRUE
       )
     } else {
@@ -537,8 +531,8 @@ plot_map <- function(
       map_data <- merge(
         map,
         data_agg,
-        by.x = map_area,
-        by.y = "area",
+        by.x = map_unit,
+        by.y = "unit",
         all.x = TRUE
       )
     }
@@ -640,17 +634,22 @@ plot_map <- function(
   # Base plot
   out <- ggplot2::ggplot(map_data) +
     ggplot2::geom_sf(ggplot2::aes(fill = plot_var), ...) +
-    ggplot2::labs(fill = legend) +
-    ggplot2::theme_void() +
-    theme(plot.margin = unit(rep(0.1, 4), "cm")) +
-    ggplot2::theme(legend.position = "right") +
-    ggplot2::theme(
-      axis.title = element_blank(),
-      axis.text = element_blank(),
-      axis.ticks = element_blank(),
-      plot.title = ggplot2::element_text(hjust = 0.5)
-    ) +
     ggplot2::labs(fill = legend)
+
+  # Include grid?
+  if (isTRUE(coordgrid)) {
+    out <- out +
+      ggplot2::theme_bw()
+  } else {
+    out <- out +
+      ggplot2::theme_void() +
+      ggplot2::theme(plot.margin = ggplot2::unit(rep(0.1, 4), "cm")) +
+      ggplot2::theme(
+        axis.title = ggplot2::element_blank(),
+        axis.text = ggplot2::element_blank(),
+        axis.ticks = ggplot2::element_blank()
+      )
+  }
 
   # Add title if not NULL
   if (!is.null(title)) {
@@ -695,9 +694,9 @@ plot_map <- function(
       out <- out +
         ggplot2::scale_fill_gradientn(
           colors = my_palette,
-          transform = .log10p1_trans,
-          breaks = .log10_breaks_like(map_data$plot_var),
-          labels = .log10_breaks_like(map_data$plot_var)
+          transform = log10p1_trans,
+          breaks = log10p1_breaks_like(map_data$plot_var),
+          labels = log10p1_breaks_like(map_data$plot_var)
         )
     } else {
       out <- out +
@@ -709,7 +708,7 @@ plot_map <- function(
     out <- out + ggplot2::theme(legend.key.height = ggplot2::unit(0.9, "cm"))
 
     # NA label
-    if (any(is.na(map_data$plot_var))) {
+    if (anyNA(map_data$plot_var)) {
       out <- out +
         ggplot2::geom_point(
           data = data.frame(lab = "NA"),
@@ -740,7 +739,7 @@ plot_map <- function(
 
   # Facet by year if needed
   if (aggregate_time == "year") {
-    out <- out + facet_wrap(~ .data$year)
+    out <- out + ggplot2::facet_wrap(~ .data$year)
   }
 
   # Return the final plot

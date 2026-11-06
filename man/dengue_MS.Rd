@@ -3,68 +3,73 @@
 \docType{data}
 \name{dengue_MS}
 \alias{dengue_MS}
-\title{Dengue cases in \emph{Mato Grosso do Sul}}
+\title{Dengue cases from the "Mato Grosso do Sul" state of Brazil}
 \format{
-A data frame with 2,640 rows and 27 columns:
+A data frame with 2,640 rows and 28 columns:
 \describe{
-\item{micro_code}{Unique ID number for each micro region (11 units).}
-\item{micro_name}{Name of each micro region.}
-\item{micro_name_ibge}{Name of each micro region in IBGE format.}
-\item{meso_code}{Unique ID number for each meso region (4 units).}
-\item{meso_name}{Name of each meso region.}
-\item{state_code}{Unique ID number for each state (1 unit).}
-\item{state_name}{Name of each state.}
-\item{region_code}{Unique ID number given to each Brazilian Region.
-All observations come from the "Southeast Region".}
-\item{region_name}{Name of each Brazilian Region.
-All observations come from the "Southeast Region".}
-\item{biome_code}{Biome code.}
-\item{biome_name}{Biome name.}
-\item{ecozone_code}{Ecozone code.}
-\item{ecozone_name}{Ecozone name.}
-\item{main_climate}{Most prevalent climate regime in the microregion.
-Based on Koppen Geiger climate regimes.}
-\item{month}{Calendar month index, 1 = January, 12 = December.}
-\item{year}{Year 2000 - 2019.}
-\item{time}{Time index starting at 1 for January 2000.}
-\item{dengue_cases}{Number of notified dengue cases registered in the
+\item{\code{micro_code}}{Unique ID number to each
+micro region (11 units)}
+\item{\code{micro_name}}{Name of each micro region}
+\item{\code{micro_name_ibge}}{Name of each micro region following IBGE}
+\item{\code{meso_code}}{Unique ID number  to each
+meso region (4 units)}
+\item{\code{meso_name}}{Name of each meso region}
+\item{\code{state_code}}{Unique ID number to each
+state (1 unit)}
+\item{\code{state_name}}{Name of each state}
+\item{\code{region_code}}{Unique ID number given to each Brazilian Region,
+In this data frame all observations come from the "Centre-West"}
+\item{\code{region_name}}{Name of each Brazilian Region,
+In this data frame all observations come from the "Centre-West"}
+\item{\code{biome_code}}{Biome code}
+\item{\code{biome_name}}{Biome name}
+\item{\code{ecozone_code}}{Ecozone code}
+\item{\code{ecozone_name}}{Ecozone name}
+\item{\code{main_climate}}{Most prevalent climate regime in the microregion.
+Based on Koppen Geiger climate regimes}
+\item{\code{month}}{Calendar month index, 1 = January, 12 = December}
+\item{\code{year}}{Year 2000 - 2019}
+\item{\code{time}}{Time index starting at 1 for January 2000}
+\item{\code{dengue_cases}}{Number of notified dengue cases registered in the
 notifiable diseases system in Brazil (SINAN) in the microregion of
-reference, at the month of first symptoms.}
-\item{population}{Estimated population based on projections calculated
-using the 2000 and 2010 censuses, as well as population counts from 2007
-and 2017.}
-\item{pop_density}{Population density (number of people per km2).}
-\item{tmax}{Monthly average daily maximum temperature; gridded values
-(at a 0.5 deg resolution) averaged across each microregion.}
-\item{tmin}{Monthly average daily minimum temperature; gridded values
-(at a 0.5 deg resolution) averaged across each microregion.}
-\item{pdsi}{Self-calibrated Palmer Drought Severity Index for each
+reference, at the month of first symptoms}
+\item{\code{population}}{Estimated population, based on projections calculated
+using the 2000 and 2010 censuses, and counts taken in 2007 and 2017}
+\item{\code{pop_density}}{Population density (number of people per km2)}
+\item{\code{tmax}}{Monthly average daily maximum temperature; gridded values
+(at a 0.5 deg resolution) averaged across each microregion}
+\item{\code{tmin}}{Monthly average daily minimum temperature; gridded values
+(at a 0.5 deg resolution) averaged across each microregion}
+\item{\code{pdsi}}{Self-calibrated Palmer drought severity index for each
 microregion. It measures how wet or dry a region is relative to usual
 conditions. Negative values represent periods of drought,
 positive values represent wetter periods. Calculated by taking the mean
-value within each microregion.}
-\item{urban}{Percentage of population living in urban areas (2010 census).}
-\item{water_network}{Percentage of population with access to the piped
-water network according to the 2010 census.}
-\item{water_shortage}{Frequency of reported water shortages per microregion
-between 2000 and 2016.}
-\item{date}{First day of the month in date format ("\%d-\%m-\%Y").}
+value within each microregion}
+\item{\code{urban}}{Percentage of inhabitants living in urban areas (2010
+census)}
+\item{\code{water_network}}{Percentage of inhabitants with access to the piped
+water network according to the 2010 census}
+\item{\code{water_shortage}}{Frequency of reported water shortages per
+microregion between 2000 - 2016}
+\item{\code{date}}{First day of the Month, in date format ("\%Y-\%m-\%d")}
+\item{\code{pop100000}}{Population divided by 100000.}
 }
 }
 \source{
-\url{https://github.com/drrachellowe/hydromet_dengue}
+\href{https://github.com/drrachellowe/hydromet_dengue}{source code on GitHub};
+\href{https://zenodo.org/records/4632205}{source code on Zenodo};
 }
 \usage{
-data(dengue_MS)
+dengue_MS
 }
 \description{
-Monthly number of notified dengue cases by
-municipality in the \emph{Mato Grosso do Sul} state of Brazil and a set
-of spatial and spatio-temporal covariates.
-}
-\details{
-In addition to the dengue counts, the dataset contains environmental,
-socio-economic and meteo-climatic factors. This dataset is a subset of the
-original containing observations over the entire Brazil.
+The \code{dengue_MS} example data set contains monthly counts of notified
+dengue cases by microregion, along with a range of spatial and
+spatiotemporal covariates (e.g., environmental, socio-economic and
+meteo-climatic factors). This data set represents a subset of a
+larger national data set that covers the entire territory of Brazil.
+The subset focuses on a specific region, \emph{Mato Grosso do Sul}, for
+the purposes of illustration and computational efficiency. See
+the source below for access to the complete data set.
 }
 \keyword{datasets}

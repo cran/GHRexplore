@@ -8,7 +8,7 @@ test_that("plot_compare returns a ggplot object for valid inputs", {
     var = c("pdsi", "tmax"),
     type = c("cov", "cov"),
     time = "date",
-    area = "micro_code",
+    unit = "micro_code",
     var_label = c("PDSI", "Max Temp"),
     combine_legend = FALSE,
     ncol = 1
@@ -21,7 +21,7 @@ test_that("plot_compare returns a ggplot object for valid inputs", {
     var = c("pdsi", "tmax"),
     type = c("cov", "cov"),
     time = "date",
-    area = "micro_code",
+    unit = "micro_code",
     var_label = c("PDSI", "Max Temp"),
     combine_legend = FALSE,
     ncol = 1
@@ -34,7 +34,7 @@ test_that("plot_compare returns a ggplot object for valid inputs", {
     var = c("pdsi", "tmax"),
     type = c("cov", "cov"),
     time = "date",
-    area = "micro_code",
+    unit = "micro_code",
     var_label = c("PDSI", "Max Temp"),
     combine_legend = FALSE,
     ncol = 1
@@ -70,7 +70,7 @@ test_that("plot_compare validates input plot_function", {
       var = c("pdsi"),
       type = c("cov"),
       time = "date",
-      area = "micro_code"
+      unit = "micro_code"
     ),
     "Invalid plot function"
   )
@@ -84,7 +84,7 @@ test_that("plot_compare validates input data type", {
       var = c("pdsi"),
       type = c("cov"),
       time = "date",
-      area = "micro_code"
+      unit = "micro_code"
     ),
     "'data' must be a data.frame"
   )
@@ -100,7 +100,7 @@ test_that("plot_compare checks missing variables in data", {
       var = c("missing_var"),
       type = c("cov"),
       time = "date",
-      area = "micro_code"
+      unit = "micro_code"
     ),
     "The following variables are missing"
   )
@@ -117,7 +117,7 @@ test_that("plot_compare errors when combine_legend is TRUE heatmap or map", {
       var = c("pdsi", "tmax"),
       type = c("cov", "cov"),
       time = "date",
-      area = "micro_code",
+      unit = "micro_code",
       palette = c("Blues", "Reds"),
       combine_legend = TRUE
     ),
@@ -135,7 +135,7 @@ test_that("plot_compare errors when palette is a vector and combine_legend", {
       var = c("pdsi", "tmax"),
       type = c("cov", "cov"),
       time = "date",
-      area = "micro_code",
+      unit = "micro_code",
       palette = c("Blues", "Reds"),
       combine_legend = TRUE
     ),

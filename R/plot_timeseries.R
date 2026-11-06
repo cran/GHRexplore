@@ -17,10 +17,10 @@
 #' needed if `type='inc'`.
 #' @param pt Numerical only used for `type='inc'`. It represents the scale
 #' of the person-time (default 100,000) for incidence rates.
-#' @param area Name of variable that identifies the different locations
-#' (e.g., areal units) for which a time series is available.
+#' @param unit Name of the variable that identifies the different units for
+#' which a time series is available, typically a spatial unit.
 #' @param aggregate_space Name of variable used to define spatial
-#' aggregation groups.
+#' aggregation groups that contain the different units.
 #' @param aggregate_time Temporal scale used to perform
 #' temporal aggregation. Options are: "week" (ISO 8601), "month", "year".
 #' @param aggregate_space_fun Character indicating the function to be used
@@ -31,7 +31,7 @@
 #' "median", "sum". For case counts and incidence, "sum" is always applied.
 #' @param facet If TRUE a separate time series for each space unit is plotted in
 #' different facets.
-#' @param highlight ID of the `area` to be highlighted. Using this option will
+#' @param highlight ID of the `unit` to be highlighted. Using this option will
 #' only color the selected spatial unit and set all the rest to grey.
 #' @param transform Character, defaults to "identity" (i.e., no transformation).
 #' Transforms the y-axis for better visualization. Useful options include
@@ -50,9 +50,10 @@
 #' @param palette GHR, RColorBrewer or colorspace palette (e.g. "Purp").
 #' Single R colors in `colors()` or hex codes can be used for single time series
 #' or facets. Use "-" before the palette name (e.g., "-Reds") to reverse it.
-#' Defaults to a dark green when `area` is NULL, when `facet` is TRUE or when
+#' Defaults to a dark green when `unit` is NULL, when `facet` is TRUE or when
 #' `highlight` is used (i.e. single time series), otherwise defaults to the
 #' "IDE2" palette.
+#' @param area Deprecated, use `unit` instead.
 #' @return A ggplot2 time series plot.
 #' @seealso [plot_timeseries2] for dual-axis time series plots.
 #' @export
@@ -61,56 +62,66 @@
 #' # Load data
 #' data("dengue_MS")
 #'
-#' # Plotting a covariate, all areas in a single graph
-#' plot_timeseries(dengue_MS,
-#'                 var = "tmin",
-#'                 time = "date",
-#'                 type = "cov",
-#'                 area = "micro_code",
-#'                 title = "Minimun Temperature")
+#' # Plotting a covariate, all units in a single graph
+#' plot_timeseries(
+#'   dengue_MS,
+#'   var = "tmin",
+#'   time = "date",
+#'   type = "cov",
+#'   unit = "micro_code",
+#'   title = "Minimun Temperature"
+#' )
 #'
 #' # Plotting a covariate with space aggregation and different facets
-#' plot_timeseries(dengue_MS,
-#'                 var = "tmin",
-#'                 time = "date",
-#'                 type = "cov",
-#'                 area = "micro_code",
-#'                 aggregate_space = "meso_code",
-#'                 aggregate_space_fun = "mean",
-#'                 facet = TRUE,
-#'                 var_label= "Minimum Temperature",
-#'                 palette = "violetred")
+#' plot_timeseries(
+#'   dengue_MS,
+#'   var = "tmin",
+#'   time = "date",
+#'   type = "cov",
+#'   unit = "micro_code",
+#'   aggregate_space = "meso_code",
+#'   aggregate_space_fun = "mean",
+#'   facet = TRUE,
+#'   var_label = "Minimum Temperature",
+#'   palette = "violetred"
+#' )
 #'
-#' # Plotting counts, highlight a single area
-#' plot_timeseries(dengue_MS,
-#'                 var = "dengue_cases",
-#'                 time = "date",
-#'                 type = "counts",
-#'                 pop = "population",
-#'                 area = "micro_code",
-#'                 title= "Dengue cases",
-#'                 highlight = "50001")
+#' # Plotting counts, highlight a single unit
+#' plot_timeseries(
+#'   dengue_MS,
+#'   var = "dengue_cases",
+#'   time = "date",
+#'   type = "counts",
+#'   pop = "population",
+#'   unit = "micro_code",
+#'   title = "Dengue cases",
+#'   highlight = "50001"
+#' )
 #'
 #' # Plot disease counts (log scale) with temporal and spatial aggregation
-#' plot_timeseries(dengue_MS,
-#'                 var = "dengue_cases",
-#'                 time = "date",
-#'                 type = "counts",
-#'                 area = "micro_code",
-#'                 aggregate_space = "meso_code",
-#'                 aggregate_time = "year",
-#'                 title = "Yearly Cases",
-#'                 transform = "log10")
+#' plot_timeseries(
+#'   dengue_MS,
+#'   var = "dengue_cases",
+#'   time = "date",
+#'   type = "counts",
+#'   unit = "micro_code",
+#'   aggregate_space = "meso_code",
+#'   aggregate_time = "year",
+#'   title = "Yearly Cases",
+#'   transform = "log10"
+#' )
 #'
-#' # Plot incidence for 1,000 people with a Brewer palette and log y axis
-#' plot_timeseries(dengue_MS,
-#'                 var = "dengue_cases",
-#'                 time = "date",
-#'                 type = "inc",
-#'                 pop = "population",
-#'                 area = "micro_code",
-#'                 pt = 1000,
-#'                 transform = "log10p1")
+#' # Plot incidence for 1,000 people and log y axis
+#' plot_timeseries(
+#'   dengue_MS,
+#'   var = "dengue_cases",
+#'   time = "date",
+#'   type = "inc",
+#'   pop = "population",
+#'   unit = "micro_code",
+#'   pt = 1000,
+#'   transform = "log10p1"
+#' )
 
 plot_timeseries <- function(
   data,
@@ -119,7 +130,7 @@ plot_timeseries <- function(
   type = "cov",
   pop = NULL,
   pt = 100000,
-  area = NULL,
+  unit = NULL,
   aggregate_space = NULL,
   aggregate_time = NULL,
   aggregate_space_fun = "mean",
@@ -133,45 +144,20 @@ plot_timeseries <- function(
   ylab = NULL,
   xlab = NULL,
   free_y_scale = FALSE,
-  palette = NULL
+  palette = NULL,
+  area = NULL
 ) {
   # Input checks ----
 
-  # Check data exists and is a data.frame
-  if (missing(data)) {
-    stop("Error: Missing required argument 'data'")
-  } else if (!is.data.frame(data)) {
-    stop("'data' should be a data.frame")
-  }
+  # Check data, var, time, and type
+  .validate_core_inputs(data, var, time, type)
 
-  # Check if numeric 'var' exists in data
-  if (missing(var)) {
-    stop("Error: Missing required argument 'var'")
-  } else if (is.null(data[[var]])) {
-    stop("No column of the data matches the 'var' argument")
-  } else if (is.numeric(data[[var]]) == FALSE) {
-    stop("'var' should be numeric")
-  } else {
-    .check_na(var, data)
-  }
+  # Soft-deprecate 'area' in favor of 'unit'
+  unit <- .deprecate_arg(unit, area, "unit", "area")
 
-  # Check time exists, is in the data.frame and is in date format
-  if (missing(time)) {
-    stop("Error: Missing required argument 'time'")
-  } else if (is.null(data[[time]])) {
-    stop("'time' not found in the data")
-  } else if (any(is.na(.ymd_strict(data[[time]])))) {
-    stop("'Date' should be in 'yyyy-mm-dd' format")
-  }
-
-  # Check that 'type' is valid
-  if (!type %in% c("cov", "counts", "inc")) {
-    stop("type must be either 'cov', 'counts' or 'inc'")
-  }
-
-  # Check if 'area' exists in data
-  if (!is.null(area) && is.null(data[[area]])) {
-    stop("No column of the data matches the 'area' argument")
+  # Check if 'unit' exists in data
+  if (!is.null(unit) && is.null(data[[unit]])) {
+    stop("No column of the data matches the 'unit' argument")
   }
 
   # Check that 'aggregate_space' is valid if specified
@@ -179,9 +165,9 @@ plot_timeseries <- function(
     stop("No column of the data match the 'aggregate_space' argument")
   }
 
-  # Check that if 'aggregate_space' is valid area is also specified
-  if (!is.null(aggregate_space) && is.null(area)) {
-    stop("No 'area' argument provided")
+  # Check that if 'aggregate_space' is valid unit is also specified
+  if (!is.null(aggregate_space) && is.null(unit)) {
+    stop("No 'unit' argument provided")
   }
 
   # Check that 'aggregate_space_fun is one of the following functions
@@ -195,7 +181,7 @@ plot_timeseries <- function(
           "median"
         )
   ) {
-    stop("aggregate_space_fun can be 'sum', 'mean' 'median'")
+    stop("aggregate_space_fun can be 'sum', 'mean', or 'median'")
   } else if (!missing(aggregate_space_fun) && type != "cov") {
     warning(paste0(
       "'aggregate_space_fun' for case counts and incidence rates ",
@@ -213,7 +199,7 @@ plot_timeseries <- function(
           "year"
         ))
   ) {
-    stop("'aggregate_time' can be 'week','month',year'")
+    stop("'aggregate_time' can be 'week','month', or 'year'")
   }
 
   # Check that 'aggregate_time_fun is one of the following functions
@@ -227,7 +213,7 @@ plot_timeseries <- function(
           "median"
         )
   ) {
-    stop("aggregate_time_fun can be 'sum', 'mean', 'median'")
+    stop("aggregate_time_fun can be 'sum', 'mean', or 'median'")
   } else if (!missing(aggregate_time_fun) && type != "cov") {
     warning(paste0(
       "'aggregate_time_fun' for case counts and incidence rates ",
@@ -242,85 +228,40 @@ plot_timeseries <- function(
 
   # Create legend label
   if (is.null(legend)) {
-    legend <- "Area"
-  } else {
-    legend <- legend
+    legend <- "Unit"
   }
 
   # Check for missing values in 'time'
-  if (!is.null(time)) {
-    .check_na(time, data, error = TRUE)
+  .check_na(time, data, error = TRUE)
+
+  # Check for missing values in 'unit' if specified
+  if (!is.null(unit)) {
+    .check_na(unit, data, error = TRUE)
   }
 
-  # Check for missing values in 'area' if specified
-  if (!is.null(area)) {
-    .check_na(area, data, error = TRUE)
-  }
-
-  # Check requriements and missing for 'pop' if specified
-  if (type == "inc") {
-    if (!is.null(pop)) {
-      if (is.null(data[[pop]])) {
-        stop("No column of the data matches the 'pop' argument")
-      } else {
-        .check_na(pop, data)
-      }
-    } else {
-      stop("'pop' required if type = 'inc'")
-    }
-    # Just fill for cov and counts since it is not used
-  } else if (type %in% c("cov", "counts") && is.null(pop)) {
-    pop <- "pop"
-    data$pop <- rep(NA, length(data[[var]]))
-  }
+  # Check requirements and missing for 'pop' if specified
+  resolved <- .resolve_pop(data, pop, type)
+  data <- resolved$data
+  pop <- resolved$pop
 
   # Check that the transform is valid
-  val_trans <- c(
-    "log10p1",
-    "asn",
-    "atanh",
-    "boxcox",
-    "date",
-    "exp",
-    "hms",
-    "identity",
-    "log",
-    "log10",
-    "log1p",
-    "log2",
-    "logit",
-    "modulus",
-    "probability",
-    "probit",
-    "pseudo_log",
-    "reciprocal",
-    "reverse",
-    "sqrt",
-    "time"
-  )
-  if (!transform %in% val_trans) {
-    stop("Invalid transform.")
-  } else if (transform == "log10p1" && type == "cov") {
-    stop(
-      "Transform log10p1 is only available for case counts and incidence rates."
-    )
-  }
+  .check_transform(transform, type)
 
   # Default palette
   if (is.null(palette)) {
     palette <- ifelse(
-      is.null(area) | isTRUE(facet) | !is.null(highlight),
+      is.null(unit) | isTRUE(facet) | !is.null(highlight),
       "#168c81",
       "IDE2"
     )
   }
 
-  # Option A: single area, no aggregation ----
-  # 'area' is not specified and 'aggregation' is not required
+  # Option A: single unit, no aggregation ----
+  # 'unit' is not specified and 'aggregation' is not required
   # In this option data should be a single time series
-  if (is.null(area) && is.null(aggregate_space) && is.null(aggregate_time)) {
+  if (is.null(unit) && is.null(aggregate_space) && is.null(aggregate_time)) {
     # Check for duplicated dates and consecutive time points
-    .check_consecutive(data, time)
+    check_consecutive(data, time)
 
     # Prepare data for plotting
     data <- data |>
@@ -337,15 +278,15 @@ plot_timeseries <- function(
       warning("Multiple facets not possible for a single time series")
     }
   } else if (
-    !is.null(area) && is.null(aggregate_space) && is.null(aggregate_time)
+    !is.null(unit) && is.null(aggregate_space) && is.null(aggregate_time)
   ) {
     # Option B multiple areas, no aggregation ----
-    # 'area' is specified and 'aggregation' is not required (Multiple TS)
+    # 'unit' is specified and 'aggregation' is not required (Multiple TS)
     # Check for duplicated dates and consecutive time points
-    .check_consecutive(data, time, area)
+    check_consecutive(data, time, unit)
 
     # Warning too many areas
-    if (length(unique(data[[area]])) > 15) {
+    if (length(unique(data[[unit]])) > 15) {
       warning(paste(
         "More than 15 time series detected.",
         "Try 'highlight' or 'aggregate_space'?"
@@ -358,11 +299,11 @@ plot_timeseries <- function(
         time = {{ time }},
         cases = {{ var }},
         pop = {{ pop }},
-        area = {{ area }}
+        unit = {{ unit }}
       ) |>
       dplyr::mutate(
         time = as.Date(time),
-        area = as.character(area),
+        unit = as.character(unit),
         inc = ((.data$cases / pop) * pt)
       )
     if (type == "cov") {
@@ -371,7 +312,7 @@ plot_timeseries <- function(
   } else if (!is.null(aggregate_space) || !is.null(aggregate_time)) {
     # Option C: aggregation ----
     # Check for duplicated dates and consecutive time points
-    .check_consecutive(data, time, area)
+    check_consecutive(data, time, unit)
 
     ## Option C.1: covariate ----
     if (type == "cov") {
@@ -380,7 +321,7 @@ plot_timeseries <- function(
         data,
         var = var,
         time = time,
-        area = area,
+        unit = unit,
         aggregate_time = aggregate_time,
         aggregate_space = aggregate_space,
         aggregate_space_fun = aggregate_space_fun,
@@ -394,7 +335,7 @@ plot_timeseries <- function(
         cases = var,
         pop = pop,
         time = time,
-        area = area,
+        unit = unit,
         aggregate_time = aggregate_time,
         aggregate_space = aggregate_space,
         pt = pt
@@ -443,14 +384,14 @@ plot_timeseries <- function(
       } else if (type == "counts") {
         ylab <- "Case counts"
       } else if (type == "inc") {
-        if (is.null(aggregate_time) && !is.null(area)) {
-          time_interval <- .get_time_interval(
+        if (is.null(aggregate_time) && !is.null(unit)) {
+          time_interval <- get_time_interval(
             data = data,
             time = "time",
-            area = "area"
+            unit = "unit"
           )
-        } else if (is.null(aggregate_time) && is.null(area)) {
-          time_interval <- .get_time_interval(data = data, time = "time")
+        } else if (is.null(aggregate_time) && is.null(unit)) {
+          time_interval <- get_time_interval(data = data, time = "time")
         } else {
           time_interval <- aggregate_time
         }
@@ -469,13 +410,12 @@ plot_timeseries <- function(
   # Base graph
   out <- ggplot2::ggplot(
     data,
-    ggplot2::aes(x = time, y = .data$plot_var, color = area)
+    ggplot2::aes(x = time, y = .data$plot_var, color = unit)
   ) +
     ggplot2::geom_line() +
     ggplot2::theme_bw() +
     ggplot2::ylab(ylab) +
-    ggplot2::xlab(xlab) +
-    ggplot2::theme(plot.title = ggplot2::element_text(hjust = 0.5))
+    ggplot2::xlab(xlab)
 
   # Add title if not NULL
   if (!is.null(title)) {
@@ -486,22 +426,20 @@ plot_timeseries <- function(
   if (transform == "log10p1") {
     out <- out +
       ggplot2::scale_y_continuous(
-        transform = .log10p1_trans,
-        breaks = .log10_breaks_like(data$plot_var),
-        labels = .log10_breaks_like(data$plot_var)
+        transform = log10p1_trans,
+        breaks = log10p1_breaks_like(data$plot_var),
+        labels = log10p1_breaks_like(data$plot_var)
       )
   } else {
     out <- out + ggplot2::scale_y_continuous(transform = transform)
   }
 
   # Customize color for single time series plot (inc facet==TRUE and highlight)
-  if (!is.null(palette)) {
-    my_palette <- GHR_palette(palette, 3)(3)
-    single_color <- my_palette[3]
-  }
+  my_palette <- GHR_palette(palette, 3)(3)
+  single_color <- my_palette[3]
 
   # Customize plot for single time series and facet==FALSE
-  if (is.null(data$area) || length(unique(data$area)) == 1) {
+  if (is.null(data$unit) || length(unique(data$unit)) == 1) {
     # Message for a single time series and color ramp
     if (length(unique(my_palette)) > 1) {
       message(paste0(
@@ -515,9 +453,9 @@ plot_timeseries <- function(
     out <- out +
       ggplot2::geom_line(color = single_color) +
       ggplot2::theme(legend.position = "none")
-  } else if (length(unique(data$area)) >= 1 && !isTRUE(facet)) {
+  } else if (!isTRUE(facet)) {
     # Customize plot for many areas - Adjust legend columns dynamically
-    legend_cols <- ifelse(length(unique(data[["area"]])) > 15, 2, 1)
+    legend_cols <- ifelse(length(unique(data[["unit"]])) > 15, 2, 1)
     out <- out +
       ggplot2::guides(color = ggplot2::guide_legend(ncol = legend_cols))
   }
@@ -544,7 +482,7 @@ plot_timeseries <- function(
       ggplot2::scale_x_date(
         date_breaks = break_interval,
         date_labels = "%Y",
-        expand = expansion(mult = 0.02)
+        expand = ggplot2::expansion(mult = 0.02)
       ) +
       ggplot2::theme(
         axis.text.x = ggplot2::element_text(angle = 90, hjust = 1, vjust = 0.5)
@@ -568,7 +506,7 @@ plot_timeseries <- function(
   # Customize plot if facet == TRUE
   if (
     isTRUE(facet) &&
-      (!is.null(area) || !is.null(aggregate_space) || (free_y_scale == TRUE))
+      (!is.null(unit) || !is.null(aggregate_space) || (free_y_scale == TRUE))
   ) {
     # Message for a single time series and color ramp
     if (length(unique(my_palette)) > 1) {
@@ -581,12 +519,12 @@ plot_timeseries <- function(
     out$layers[[1]] <- NULL # substitute geom_line
     out <- out +
       ggplot2::geom_line(color = single_color) +
-      ggplot2::facet_wrap(~area) +
+      ggplot2::facet_wrap(~unit) +
       ggplot2::guides(color = "none")
   }
 
   # Customize plot if highlight is specified
-  if (!is.null(highlight) && (!is.null(area) || !is.null(aggregate_space))) {
+  if (!is.null(highlight) && (!is.null(unit) || !is.null(aggregate_space))) {
     # Message for a single time series and color ramp
     if (length(unique(my_palette)) > 1) {
       message(paste0(
@@ -595,11 +533,11 @@ plot_timeseries <- function(
       ))
     }
 
-    colors <- c(rep("grey80", 2000))
+    colors <- c(rep("grey80", length(unique(data[["unit"]]))))
     out <- out +
       ggplot2::scale_color_manual(values = colors) +
       ggplot2::geom_line(
-        data = out$data[out$data$area == highlight, ],
+        data = out$data[out$data$unit == highlight, ],
         colour = single_color
       ) +
       ggplot2::theme(legend.position = "none")
@@ -608,9 +546,9 @@ plot_timeseries <- function(
   # Customize colors if Multiple time series are detected and facet = FALSE
   # and no highlights has been specified
   if (facet == FALSE && is.null(highlight)) {
-    if (length(unique(data[["time"]])) != nrow(data)) {
-      narea <- length(unique(out$data$area))
-      my_palette <- GHR_palette(palette, narea)(narea)
+    if (length(unique(data$unit)) > 1) {
+      nunit <- length(unique(out$data$unit))
+      my_palette <- GHR_palette(palette, nunit)(nunit)
 
       out <- out +
         ggplot2::scale_color_manual(values = my_palette, name = legend)
@@ -618,8 +556,8 @@ plot_timeseries <- function(
   }
 
   # Apply free y-axis scaling if specified
-  if (free_y_scale == TRUE && (!is.null(area)) && facet == TRUE) {
-    out <- out + ggplot2::facet_wrap(~area, scales = "free_y")
+  if (free_y_scale == TRUE && (!is.null(unit)) && facet == TRUE) {
+    out <- out + ggplot2::facet_wrap(~unit, scales = "free_y")
   }
 
   # return the final plot

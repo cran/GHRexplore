@@ -1,7 +1,7 @@
 #' @title .plot_multiple_map
 #' @description outputs multiple choropleth map plots, each representing one
 #' variable.
-#' @details variable names and palette can be customized for each plot,
+#' @details variable names, palette and transform can be customized for each plot,
 #' otherwise parameters will be the same for each variable plotted
 #' @param plot_function indicates which of the ghr plot types to use
 #' Options are: 'plot_map'
@@ -23,6 +23,9 @@
 #' @param palette when character vector with length of the number of variables
 #' to be plotted, custom palettes for each plot; when single character, same
 #' palette is applied to all plots.
+#' @param transform when character vector with length of the number of variables
+#' to be plotted, custom transforms for each plot; when single character, same
+#' transform is applied to all plots.
 #' @param ... Additional arguments passed to `plot_function`.
 #' @return a list of plots, each list element named after the variable plotted
 #' @noRd
@@ -35,6 +38,7 @@
   pop = NULL,
   pt = 100000,
   palette = "IDE1",
+  transform = "identity",
   ...
 ) {
   # Check if var is provided and is a non-empty vector
@@ -49,7 +53,10 @@
 
   # Ensure type contains only valid strings
   if (!all(type %in% c("cov", "counts", "inc"))) {
-    stop("One or more elements in 'var' are not found in 'data'.")
+    stop(
+      "One or more elements in 'type' are not valid. ",
+      "Allowed values are 'cov', 'counts', and 'inc'."
+    )
   }
 
   # Check that type and var_label length matches var's
@@ -78,6 +85,23 @@
     }
   }
 
+  # Check if transform is either length 1 or the expected length
+  if (!is.null(transform)) {
+    if (!is.character(transform)) {
+      stop("'transform' must be a character vector.")
+    }
+    if (!(length(transform) == 1 || length(transform) == expected_length)) {
+      stop(paste(
+        "'transform' must be either length 1 (same for all plots) or match",
+        " the number of variables.",
+        "Expected length:",
+        expected_length,
+        "but got",
+        length(transform)
+      ))
+    }
+  }
+
   # Initialize an empty list to store plots
   all_plots <- list()
 
@@ -89,9 +113,12 @@
     # var_label
     var_label_new <- if (!is.null(var_label)) var_label[i] else v
 
-    # Adjust index for palettes (use same if single, else per variable)
+    # Adjust index for palettes and transforms
+    #  (use same if single, else per variable)
     palette_index <- if (length(palette) == 1) 1 else i
     var_palette <- palette[[palette_index]]
+    transform_index <- if (length(transform) == 1) 1 else i
+    var_transform <- transform[[transform_index]]
 
     var_plot <- plot_function(
       data = data,
@@ -101,6 +128,7 @@
       pt = pt,
       var_label = var_label_new,
       palette = var_palette, # Pass specific palette
+      transform = var_transform,
       ...
     )
 

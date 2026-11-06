@@ -48,3 +48,26 @@ test_that("GHR_palette with single hex color", {
 test_that("GHR_palette with vector of colors", {
   expect_silent(GHR_palette(palette = c("#03fcca", "red"), 5))
 })
+
+test_that("GHR_palette rejects an invalid vector of colors", {
+  expect_error(
+    GHR_palette(c("notacolor", "alsoNotAColor")),
+    "The selected palette is invalid."
+  )
+})
+
+test_that("GHR_palette '-' prefix reverses the color order", {
+  forward <- GHR_palette("IDE1")(5)
+  reversed <- GHR_palette("-IDE1")(5)
+  expect_equal(forward, rev(reversed))
+
+  forward <- GHR_palette("Reds", 5)(5)
+  reversed <- GHR_palette("-Reds", 5)(5)
+  expect_equal(forward, rev(reversed))
+})
+
+test_that("GHR_palettes runs without error", {
+  grDevices::pdf(nullfile())
+  on.exit(grDevices::dev.off())
+  expect_no_error(GHR_palettes())
+})

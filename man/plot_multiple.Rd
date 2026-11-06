@@ -8,8 +8,8 @@ plot_multiple(plot_function, ...)
 }
 \arguments{
 \item{plot_function}{Indicates which of the plot types to use.
-Options are: 'plot_timeseries', 'plot_heatmap', 'plot_seasonality',
-and 'plot_map'.}
+Options are: \link{plot_timeseries}, \link{plot_heatmap}, \link{plot_seasonality},
+and \link{plot_map}.}
 
 \item{...}{Additional arguments to pass to the plotting function.}
 }
@@ -21,7 +21,7 @@ Produces a list of multiple plots of the same type, each
 representing one variable.
 }
 \details{
-Variable names, types, labels and palette can be customized for
+Variable names, types, labels, palette and transform can be customized for
 each plot, the rest of parameters will be the same for all variables
 (options depend on the chosen plot type).
 }
@@ -31,6 +31,7 @@ library("sf")
 data("dengue_MS")
 data("map_MS")
 
+# Multiple time series plots
 plots <- plot_multiple(
   plot_function = plot_timeseries,
   data = dengue_MS,
@@ -40,8 +41,9 @@ plots <- plot_multiple(
   var_label = c("Dengue Cases", "Dengue inc", "Max Temp"),
   palette = c("blue", "red", "darkgreen"),
   time = "date",
-  area = "micro_code",
-  facet = TRUE)
+  unit = "micro_code",
+  facet = TRUE
+)
 
 # Acess individual plots
 print(plots[[1]])
@@ -56,7 +58,8 @@ plots <- plot_multiple(
   var_label = c("Dengue Cases", "Dengue inc", "Max Temp"),
   palette = c("Blues", "Reds", "BrBG"),
   time = "date",
-  area = "micro_code")
+  unit = "micro_code"
+)
 
 # Multiple seasonality plots
 plots <- plot_multiple(
@@ -66,9 +69,10 @@ plots <- plot_multiple(
   type = c("counts", "inc", "cov"),
   pop = "population",
   var_label = c("Dengue Cases", "Dengue inc", "Max Temp"),
-  palette =  c("Blues", "Reds", "BrBG"),
+  palette = c("Blues", "Reds", "BrBG"),
   time = "date",
-  area = "micro_code")
+  unit = "micro_code"
+)
 
 # Multiple map plots
 plots <- plot_multiple(
@@ -80,9 +84,10 @@ plots <- plot_multiple(
   var_label = c("Dengue Cases", "Dengue inc", "Max Temp"),
   palette = c("Reds", "Blues", "Viridis"),
   map = map_MS,
-  map_area = "code",
+  map_unit = "code",
   time = "date",
-  area = "micro_code")
+  unit = "micro_code"
+)
 }
 \seealso{
 \code{\link{plot_compare}}, \code{\link{plot_combine}}
